@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SigenStor Upgrade Energy Flow Model | แบบจำลองการไหลของพลังงาน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0a0a0a;
+      --bg-card: #121518;
+      --bg-panel: #181c20;
+      --border: #262c34;
+      --accent: #00ffcc;
+      --accent-dim: rgba(0, 255, 204, 0.14);
+      --solar: #facc15;
+      --inv3: #84cc16;
+      --battery: #2dd4bf;
+      --grid: #6366f1;
+      --load: #a855f7;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Kanit', sans-serif;
+      line-height: 1.55;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* Header & Controls */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .title-group h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    .title-group p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    button {
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      color: var(--text-main);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #051b16;
+      font-weight: 600;
+      box-shadow: 0 0 12px rgba(0, 255, 204, 0.35);
+    }
+
+    /* KPI Summary Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+    }
+
+    .kpi-card.solar::before { background: var(--solar); }
+    .kpi-card.bat::before { background: var(--battery); }
+    .kpi-card.grid::before { background: var(--grid); }
+    .kpi-card.load::before { background: var(--load); }
+
+    .kpi-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    /* Main Diagram Stage */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 22px;
+    }
+
+    .main-grid .panel {
+      margin-bottom: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 204, 0.35);
+    }
+
+    /* SVG Diagram */
+    .diagram-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #0d1013;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px;
+    }
+
+    svg.flow-svg {
+      width: 100%;
+      min-width: 660px;
+      height: auto;
+      display: block;
+    }
+
+    .flow-line {
+      fill: none;
+      stroke-linecap: round;
+      stroke-dasharray: 10 8;
+      animation: flowAnimForward 1.2s linear infinite;
+    }
+
+    .flow-line.reverse {
+      animation: flowAnimReverse 1.2s linear infinite;
+    }
+
+    .flow-line.inactive {
+      stroke-opacity: 0.14;
+      animation: none;
+    }
+
+    @keyframes flowAnimForward {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+
+    @keyframes flowAnimReverse {
+      to {
+        stroke-dashoffset: 36;
+      }
+    }
+
+    /* Time Slider Box */
+    .slider-box {
+      margin-top: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(0, 255, 204, 0.4);
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .play-btn:hover {
+      background: rgba(0, 255, 204, 0.22);
+      color: var(--accent);
+    }
+
+    .play-btn.playing {
+      background: var(--accent);
+      color: #051b16;
+      box-shadow: 0 0 12px rgba(0, 255, 204, 0.35);
+    }
+
+    .speed-group {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .speed-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .time-readout {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .time-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Battery Discharge Schedule Box */
+    .bat-schedule-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .bat-schedule-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--battery);
+      font-weight: 500;
+    }
+
+    .bat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--battery);
+      display: inline-block;
+    }
+
+    .bat-schedule-inputs {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .time-select {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .time-select:focus {
+      border-color: var(--battery);
+    }
+
+    .reset-btn {
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .reset-btn:hover {
+      color: var(--text-main);
+      border-color: var(--battery);
+    }
+
+    /* Power Metrics 24h Chart */
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .legend-item:hover {
+      background: var(--bg-panel);
+      border-color: var(--border);
+    }
+
+    .legend-item.muted {
+      opacity: 0.35;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 2.5px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      background: #14171c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    svg.metrics-svg {
+      width: 100%;
+      min-width: 720px;
+      height: 315px;
+      display: block;
+    }
+
+    .chart-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 19, 24, 0.96);
+      border: 1px solid rgba(0, 255, 204, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      display: none;
+      min-width: 175px;
+    }
+
+    .tooltip-time {
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 3px 0;
+    }
+
+    /* Spec & Comparison Table */
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spec-item {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .spec-item h4 {
+      font-size: 0.92rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .spec-item p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--accent);
+      font-weight: 600;
+      background: var(--bg-panel);
+    }
+
+    td.num {
+      font-family: 'JetBrains Mono', monospace;
+      text-align: right;
+    }
+
+    th.num {
+      text-align: right;
+    }
+
+    .highlight-good {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1 data-i18n="appTitle">แบบจำลองการไหลของพลังงานโซลาร์เซลล์และแบตเตอรี่ (SigenStor)</h1>
+        <p data-i18n="appSubtitle">เปรียบเทียบระบบเดิม vs ระบบอัปเกรด (ระบบที่ 1 เต็มพิกัด + ระบบที่ 2 ใหม่)</p>
+      </div>
+
+      <div class="controls">
+        <!-- System Mode -->
+        <div class="btn-group">
+          <button id="btnSysUpgraded" class="active" onclick="setSystem('upgraded')" data-i18n="btnUpgraded">ระบบอัปเกรด (2 ระบบ)</button>
+          <button id="btnSysExisting" onclick="setSystem('existing')" data-i18n="btnExisting">ระบบเดิม (ก่อนขยาย)</button>
+        </div>
+
+        <!-- Weather Scenario -->
+        <div class="btn-group">
+          <button id="btnWeatherSunny" class="active" onclick="setWeather('sunny')" data-i18n="btnSunny">วันแดดดี (12-02)</button>
+          <button id="btnWeatherMixed" onclick="setWeather('mixed')" data-i18n="btnMixed">สัปดาห์แดดสลับครึ้ม</button>
+        </div>
+
+        <!-- Language Switch -->
+        <div class="btn-group">
+          <button id="btnLangTH" class="active" onclick="setLang('th')">ไทย</button>
+          <button id="btnLangEN" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card solar">
+        <div class="kpi-label" data-i18n="kpiSolarLabel">กำลังผลิตโซลาร์รวม / วัน</div>
+        <div class="kpi-value" id="kpiSolarVal">305.0 kWh</div>
+        <div class="kpi-sub" id="kpiSolarSub">104 แผง (67.6 kWp) + 3rd Inv</div>
+      </div>
+      <div class="kpi-card bat">
+        <div class="kpi-label" data-i18n="kpiBatLabel">ความจุแบตเตอรี่รวม</div>
+        <div class="kpi-value" id="kpiBatVal">105.12 kWh</div>
+        <div class="kpi-sub" id="kpiBatSub">12 Units (ใช้งานจริง ~94.6 kWh)</div>
+      </div>
+      <div class="kpi-card grid">
+        <div class="kpi-label" data-i18n="kpiGridLabel">ไฟดึงจากการไฟฟ้า (Grid Import)</div>
+        <div class="kpi-value" id="kpiGridVal">~1.5 kWh</div>
+        <div class="kpi-sub" id="kpiGridSub">ลดลง 98% จากเดิม 65.84 kWh</div>
+      </div>
+      <div class="kpi-card load">
+        <div class="kpi-label" data-i18n="kpiLoadLabel">สัดส่วนพึ่งพาตนเอง (Self-Sufficiency)</div>
+        <div class="kpi-value" id="kpiSelfVal">99.3%</div>
+        <div class="kpi-sub" id="kpiSelfSub">โหลดรวม ~221.5 kWh/วัน</div>
+      </div>
+    </div>
+
+    <!-- Main Interactive Flow + Architecture Details -->
+    <div class="main-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title" data-i18n="diagramTitle">แผนภาพการไหลของพลังงานแบบเรียลไทม์ (Interactive Energy Flow)</span>
+          <span class="badge" id="phaseBadge">DAYTIME SOLAR + CHARGING</span>
+        </div>
+
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 760 410" id="flowSvg" class="flow-svg">
+            <defs>
+              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Flow Paths -->
+            <path id="pathS1toEC1" class="flow-line" d="M 185 65 C 240 65, 240 95, 295 95" stroke="#facc15" stroke-width="4" />
+            <path id="pathS2toEC2" class="flow-line" d="M 185 165 C 240 165, 240 195, 295 195" stroke="#facc15" stroke-width="4" />
+            <path id="pathInv3toGW" class="flow-line" d="M 185 265 C 340 265, 420 220, 505 220" stroke="#84cc16" stroke-width="3.5" />
+            <path id="pathEC1toBat" class="flow-line" d="M 380 128 L 380 285" stroke="#2dd4bf" stroke-width="3.5" />
+            <path id="pathEC2toBat" class="flow-line" d="M 415 228 L 415 285" stroke="#2dd4bf" stroke-width="3.5" />
+            <path id="pathEC1toGW" class="flow-line" d="M 465 95 C 485 95, 485 185, 505 185" stroke="#00ffcc" stroke-width="4" />
+            <path id="pathEC2toGW" class="flow-line" d="M 465 195 L 505 195" stroke="#00ffcc" stroke-width="4" />
+            <path id="pathGridtoGW" class="flow-line" d="M 185 355 C 350 355, 435 245, 505 245" stroke="#6366f1" stroke-width="3.5" />
+            <path id="pathGWtoLoad" class="flow-line" d="M 615 205 L 655 205" stroke="#a855f7" stroke-width="6" />
+
+            <!-- NODES -->
+            <g transform="translate(20, 30)">
+              <rect width="165" height="72" rx="10" fill="#181c20" stroke="#facc15" stroke-width="1.5" />
+              <text x="12" y="23" fill="#facc15" font-size="12" font-weight="600" id="nodeS1Title">SYSTEM 1 PV</text>
+              <text x="12" y="43" fill="#f1f5f9" font-size="14" font-family="JetBrains Mono" font-weight="700" id="nodeS1Power">18.2 kW</text>
+              <text x="12" y="60" fill="#94a3b8" font-size="11" id="nodeS1Desc">56x 650W (36.4 kWp)</text>
+            </g>
+
+            <g transform="translate(20, 130)" id="groupNodeS2">
+              <rect width="165" height="72" rx="10" fill="#181c20" stroke="#facc15" stroke-width="1.5" />
+              <text x="12" y="23" fill="#facc15" font-size="12" font-weight="600" id="nodeS2Title">SYSTEM 2 PV (NEW)</text>
+              <text x="12" y="43" fill="#f1f5f9" font-size="14" font-family="JetBrains Mono" font-weight="700" id="nodeS2Power">15.6 kW</text>
+              <text x="12" y="60" fill="#94a3b8" font-size="11" id="nodeS2Desc">48x 650W (31.2 kWp)</text>
+            </g>
+
+            <g transform="translate(20, 230)">
+              <rect width="165" height="68" rx="10" fill="#181c20" stroke="#84cc16" stroke-width="1.5" />
+              <text x="12" y="22" fill="#84cc16" font-size="12" font-weight="600" id="nodeInv3Title">EXISTING 3rd INV</text>
+              <text x="12" y="41" fill="#f1f5f9" font-size="14" font-family="JetBrains Mono" font-weight="700" id="nodeInv3Power">6.5 kW</text>
+              <text x="12" y="57" fill="#94a3b8" font-size="11" id="nodeInv3Desc">Auxiliary PV AC</text>
+            </g>
+
+            <g transform="translate(20, 320)">
+              <rect width="165" height="68" rx="10" fill="#181c20" stroke="#6366f1" stroke-width="1.5" />
+              <text x="12" y="22" fill="#6366f1" font-size="12" font-weight="600" id="nodeGridTitle">UTILITY GRID</text>
+              <text x="12" y="41" fill="#f1f5f9" font-size="14" font-family="JetBrains Mono" font-weight="700" id="nodeGridPower">0.0 kW</text>
+              <text x="12" y="57" fill="#94a3b8" font-size="11" id="nodeGridDesc">Zero-Export Active</text>
+            </g>
+
+            <g transform="translate(295, 62)">
+              <rect width="170" height="66" rx="10" fill="#151e24" stroke="#00ffcc" stroke-width="1.5" />
+              <text x="12" y="22" fill="#00ffcc" font-size="12" font-weight="600">SigenStor EC 25.0 #1</text>
+              <text x="12" y="40" fill="#f1f5f9" font-size="13" font-family="JetBrains Mono" font-weight="700" id="nodeEC1Val">PV: 10.2 kW</text>
+              <text x="12" y="56" fill="#94a3b8" font-size="10.5" id="nodeEC1Sub">6x BAT (52.56 kWh)</text>
+            </g>
+
+            <g transform="translate(295, 162)" id="groupNodeEC2">
+              <rect width="170" height="66" rx="10" fill="#151e24" stroke="#00ffcc" stroke-width="1.5" />
+              <text x="12" y="22" fill="#00ffcc" font-size="12" font-weight="600">SigenStor EC 25.0 #2</text>
+              <text x="12" y="40" fill="#f1f5f9" font-size="13" font-family="JetBrains Mono" font-weight="700" id="nodeEC2Val">PV: 8.8 kW</text>
+              <text x="12" y="56" fill="#94a3b8" font-size="10.5" id="nodeEC2Sub">6x BAT (52.56 kWh)</text>
+            </g>
+
+            <g transform="translate(295, 285)">
+              <rect width="170" height="82" rx="10" fill="#13212c" stroke="#2dd4bf" stroke-width="1.8" />
+              <text x="12" y="22" fill="#2dd4bf" font-size="12" font-weight="600" id="nodeBatTitle">BATTERY STORAGE</text>
+              <text x="12" y="42" fill="#f1f5f9" font-size="14" font-family="JetBrains Mono" font-weight="700" id="nodeBatPower">+14.8 kW (CHG)</text>
+              <text x="12" y="59" fill="#00ffcc" font-size="11" font-family="JetBrains Mono" id="nodeBatSOC">SOC: 72% | 105.12 kWh</text>
+              <text x="12" y="74" fill="#94a3b8" font-size="10" id="nodeBatUnits">12 Units (6 + 6 Stack)</text>
+            </g>
+
+            <g transform="translate(505, 155)">
+              <rect width="110" height="105" rx="10" fill="#181c20" stroke="#00ffcc" stroke-width="1.5" />
+              <text x="10" y="24" fill="#00ffcc" font-size="11.5" font-weight="600">GATEWAY</text>
+              <text x="10" y="40" fill="#f1f5f9" font-size="12" font-weight="700">C60-2</text>
+              <text x="10" y="58" fill="#94a3b8" font-size="10">TP-CT100</text>
+              <text x="10" y="73" fill="#94a3b8" font-size="10">AESS EMS</text>
+              <text x="10" y="92" fill="#00ffcc" font-size="10" font-family="JetBrains Mono">PARALLEL</text>
+            </g>
+
+            <g transform="translate(655, 155)">
+              <rect width="90" height="105" rx="10" fill="#21162c" stroke="#a855f7" stroke-width="1.8" />
+              <text x="10" y="24" fill="#a855f7" font-size="12" font-weight="600" id="nodeLoadTitle">LOAD</text>
+              <text x="10" y="48" fill="#f1f5f9" font-size="14" font-family="JetBrains Mono" font-weight="700" id="nodeLoadPower">10.7 kW</text>
+              <text x="10" y="68" fill="#94a3b8" font-size="10" id="nodeLoadDesc">24h Facility</text>
+              <text x="10" y="83" fill="#94a3b8" font-size="10">Demand</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Time of Day Simulator -->
+        <div class="slider-box">
+          <div class="slider-top">
+            <div class="slider-controls">
+              <button id="btnAutoPlay" class="play-btn" onclick="toggleAutoPlay()" aria-pressed="false">
+                <span id="playIcon">▶</span>
+                <span id="playLabel" data-i18n="btnPlay">เล่นอัตโนมัติ</span>
+              </button>
+
+              <div class="speed-group" role="group" aria-label="Playback Speed">
+                <button id="btnSpeed1" class="speed-btn active" onclick="setSpeed(1)">1x</button>
+                <button id="btnSpeed2" class="speed-btn" onclick="setSpeed(2)">2x</button>
+                <button id="btnSpeed4" class="speed-btn" onclick="setSpeed(4)">4x</button>
+              </div>
+
+              <span data-i18n="sliderLabel">จำลองช่วงเวลา 24 ชม. (เล่นอัตโนมัติหรือเลื่อนเอง):</span>
+            </div>
+
+            <span class="time-readout" id="timeDisplay">12:00 (เที่ยงวัน / Peak Solar)</span>
+          </div>
+          <input type="range" id="hourSlider" min="0" max="23" value="12" oninput="handleManualSlider()" />
+          <div class="time-ticks">
+            <span>00:00</span>
+            <span>06:24 (Sunrise)</span>
+            <span>12:00 (Peak)</span>
+            <span>18:06 (Sunset)</span>
+            <span>23:00</span>
+          </div>
+
+          <!-- Battery Discharge Load Window -->
+          <div class="bat-schedule-box">
+            <div class="bat-schedule-label">
+              <span class="bat-dot"></span>
+              <span data-i18n="batWindowLabel">ช่วงเวลาจ่ายโหลดของ Battery:</span>
+            </div>
+            <div class="bat-schedule-inputs">
+              <span data-i18n="batFromLabel">เริ่ม</span>
+              <select id="batStartHour" class="time-select" onchange="updateSimulation()"></select>
+              <span data-i18n="batToLabel">ถึง</span>
+              <select id="batEndHour" class="time-select" onchange="updateSimulation()"></select>
+              <button type="button" class="reset-btn" onclick="resetBatteryWindow()" data-i18n="batResetBtn">ค่าเริ่มต้น</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Architecture Breakdown -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title" data-i18n="archTitle">โครงสร้างฮาร์ดแวร์</span>
+          <span class="badge" id="archBadge">2 SYSTEMS</span>
+        </div>
+
+        <div class="spec-list">
+          <div class="spec-item">
+            <h4>
+              <span data-i18n="sys1Header">1. ระบบที่ 1 (อัปเกรดเต็มพิกัด)</span>
+            </h4>
+            <p data-i18n="sys1Desc">• เดิม: EC 25.0 TP + แผง 48 แผง + แบต 4 Units<br>• เพิ่มใหม่: แผง 650W จำนวน 8 แผง + Optimizer 4 ตัว + แบต 2 Units (รวมเป็น 56 แผง / แบต 6 Units เต็มพิกัด)</p>
+          </div>
+
+          <div class="spec-item">
+            <h4>
+              <span data-i18n="sys2Header">2. ระบบที่ 2 (ติดตั้งใหม่เต็มชุด)</span>
+            </h4>
+            <p data-i18n="sys2Desc">• เพิ่ม SigenStor EC 25.0 TP (1 เครื่อง) + ฐานตั้งพื้น<br>• เพิ่มแผง 650W จำนวน 48 แผง (31.2 kWp) + Optimizer 24 ตัว<br>• เพิ่มแบต BAT 10.0 จำนวน 6 Units (52.56 kWh เต็มพิกัด)</p>
+          </div>
+
+          <div class="spec-item">
+            <h4>
+              <span data-i18n="sharedHeader">3. อุปกรณ์ส่วนกลาง (ใช้ชุดเดิมร่วมกัน)</span>
+            </h4>
+            <p data-i18n="sharedDesc">• ใช้ Sigen Gateway C60-2, TP-CT100, Emergency Switch AESS และ Transmitter Kit ADCU-M0(10) เดิมร่วมกันได้ทั้ง 2 ระบบ</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 24-Hour Power Metrics Chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title" data-i18n="chartTitle">Power Metrics Chart (kW) — กราฟกำลังไฟฟ้าราย 24 ชั่วโมง</span>
+        <span class="badge" id="chartModeBadge">00:00 – 24:00 | 12:00</span>
+      </div>
+
+      <div class="chart-legend" id="chartLegend">
+        <div class="legend-item" data-series="solar" onclick="toggleSeries('solar')">
+          <span class="legend-swatch" style="background: #facc15;"></span>
+          <span>Solar</span>
+        </div>
+        <div class="legend-item" data-series="inv3" onclick="toggleSeries('inv3')">
+          <span class="legend-swatch" style="background: #84cc16;"></span>
+          <span>3rd Inv Produced</span>
+        </div>
+        <div class="legend-item" data-series="battery" onclick="toggleSeries('battery')">
+          <span class="legend-swatch" style="background: #2dd4bf;"></span>
+          <span>Battery</span>
+        </div>
+        <div class="legend-item" data-series="grid" onclick="toggleSeries('grid')">
+          <span class="legend-swatch" style="background: #6366f1;"></span>
+          <span>Grid</span>
+        </div>
+        <div class="legend-item" data-series="load" onclick="toggleSeries('load')">
+          <span class="legend-swatch" style="background: #a855f7;"></span>
+          <span>Load</span>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <svg id="metricsChart" class="metrics-svg" viewBox="0 0 860 315"></svg>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title" data-i18n="tableTitle">ตารางเปรียบเทียบผลลัพธ์การใช้พลังงาน (ก่อนขยาย vs หลังขยาย 2 ระบบ)</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thScenario">สภาวะอ้างอิงจากกราฟจริง</th>
+              <th class="num" data-i18n="thOldGrid">ซื้อไฟ Grid (เดิม)</th>
+              <th class="num" data-i18n="thNewGrid">ซื้อไฟ Grid (หลังขยาย)</th>
+              <th class="num" data-i18n="thSaved">ลดการพึ่งพา Grid ได้</th>
+              <th class="num" data-i18n="thSelf">พึ่งพาตนเอง (Self-Sufficiency)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-i18n="rowSunny">วันแดดดี (อ้างอิงกราฟ Day 2026-12-02 | โหลด 221.5 kWh)</td>
+              <td class="num">65.84 kWh/วัน</td>
+              <td class="num highlight-good">~0 – 3 kWh/วัน</td>
+              <td class="num highlight-good">-63 to -65 kWh/วัน (95–100%)</td>
+              <td class="num highlight-good">98% – 100%</td>
+            </tr>
+            <tr>
+              <td data-i18n="rowMixed">ช่วงแดดสลับครึ้ม (อ้างอิงกราฟ Week | เฉลี่ย ~83–95 kWh/วัน)</td>
+              <td class="num">83 – 95 kWh/วัน</td>
+              <td class="num highlight-good">~15 – 25 kWh/วัน</td>
+              <td class="num highlight-good">-65 to -75 kWh/วัน (75–85%)</td>
+              <td class="num highlight-good">88% – 93%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer data-i18n="footerText">
+      แบบจำลองเพื่อการนำเสนอเชิงวิศวกรรม — อ้างอิงข้อมูลโหลดและกำลังผลิตจริงจากระบบ SigenStor (2026-12-02 / 2026-12-03)
+    </footer>
+  </div>
+
+  <div id="chartTooltip" class="chart-tooltip"></div>
+
+  <script>
+    let currentLang = 'th';
+    let currentSystem = 'upgraded'; // 'upgraded' | 'existing'
+    let currentWeather = 'sunny';   // 'sunny' | 'mixed'
+    let isAutoPlaying = false;
+    let playbackSpeed = 1;        // 1x, 2x, 4x
+    let autoPlayTimer = null;
+
+    const visibleSeries = {
+      solar: true,
+      inv3: true,
+      battery: true,
+      grid: true,
+      load: true
+    };
+
+    const seriesMeta = {
+      solar: { label: 'Solar', color: '#facc15', gradId: 'gradSolar' },
+      inv3: { label: '3rd Inv Produced', color: '#84cc16', gradId: 'gradInv3' },
+      battery: { label: 'Battery', color: '#2dd4bf', gradId: 'gradBattery' },
+      grid: { label: 'Grid', color: '#6366f1', gradId: 'gradGrid' },
+      load: { label: 'Load', color: '#a855f7', gradId: 'gradLoad' }
+    };
+
+    const i18n = {
+      th: {
+        appTitle: "แบบจำลองการไหลของพลังงานโซลาร์เซลล์และแบตเตอรี่ (SigenStor)",
+        appSubtitle: "เปรียบเทียบระบบเดิม vs ระบบอัปเกรด (ระบบที่ 1 เต็มพิกัด + ระบบที่ 2 ใหม่)",
+        btnUpgraded: "ระบบอัปเกรด (2 ระบบ)",
+        btnExisting: "ระบบเดิม (ก่อนขยาย)",
+        btnSunny: "วันแดดดี (12-02)",
+        btnMixed: "สัปดาห์แดดสลับครึ้ม",
+        kpiSolarLabel: "กำลังผลิตโซลาร์รวม / วัน",
+        kpiBatLabel: "ความจุแบตเตอรี่รวม",
+        kpiGridLabel: "ไฟดึงจากการไฟฟ้า (Grid Import)",
+        kpiLoadLabel: "สัดส่วนพึ่งพาตนเอง (Self-Sufficiency)",
+        diagramTitle: "แผนภาพการไหลของพลังงานแบบเรียลไทม์ (Interactive Energy Flow)",
+        btnPlay: "เล่นอัตโนมัติ",
+        btnPause: "หยุดเล่น",
+        sliderLabel: "จำลองช่วงเวลา 24 ชม. (เล่นอัตโนมัติหรือเลื่อนเอง):",
+        batWindowLabel: "ช่วงเวลาจ่ายโหลดของ Battery:",
+        batFromLabel: "เริ่ม",
+        batToLabel: "ถึง",
+        batResetBtn: "ค่าเริ่มต้น",
+        archTitle: "โครงสร้างฮาร์ดแวร์",
+        sys1Header: "1. ระบบที่ 1 (อัปเกรดเต็มพิกัด)",
+        sys1Desc: "• เดิม: EC 25.0 TP + แผง 48 แผง + แบต 4 Units<br>• เพิ่มใหม่: แผง 650W จำนวน 8 แผง + Optimizer 4 ตัว + แบต 2 Units (รวมเป็น 56 แผง / แบต 6 Units เต็มพิกัด)",
+        sys2Header: "2. ระบบที่ 2 (ติดตั้งใหม่เต็มชุด)",
+        sys2Desc: "• เพิ่ม SigenStor EC 25.0 TP (1 เครื่อง) + ฐานตั้งพื้น<br>• เพิ่มแผง 650W จำนวน 48 แผง (31.2 kWp) + Optimizer 24 ตัว<br>• เพิ่มแบต BAT 10.0 จำนวน 6 Units (52.56 kWh เต็มพิกัด)",
+        sharedHeader: "3. อุปกรณ์ส่วนกลาง (ใช้ชุดเดิมร่วมกัน)",
+        sharedDesc: "• ใช้ Sigen Gateway C60-2, TP-CT100, Emergency Switch AESS และ Transmitter Kit ADCU-M0(10) เดิมร่วมกันได้ทั้ง 2 ระบบ",
+        chartTitle: "Power Metrics Chart (kW) — กราฟกำลังไฟฟ้าราย 24 ชั่วโมง",
+        tableTitle: "ตารางเปรียบเทียบผลลัพธ์การใช้พลังงาน (ก่อนขยาย vs หลังขยาย 2 ระบบ)",
+        thScenario: "สภาวะอ้างอิงจากกราฟจริง",
+        thOldGrid: "ซื้อไฟ Grid (เดิม)",
+        thNewGrid: "ซื้อไฟ Grid (หลังขยาย)",
+        thSaved: "ลดการพึ่งพา Grid ได้",
+        thSelf: "พึ่งพาตนเอง (Self-Sufficiency)",
+        rowSunny: "วันแดดดี (อ้างอิงกราฟ Day 2026-12-02 | โหลด 221.5 kWh)",
+        rowMixed: "ช่วงแดดสลับครึ้ม (อ้างอิงกราฟ Week | เฉลี่ย ~83–95 kWh/วัน)",
+        footerText: "แบบจำลองเพื่อการนำเสนอเชิงวิศวกรรม — อ้างอิงข้อมูลโหลดและกำลังผลิตจริงจากระบบ SigenStor (2026-12-02 / 2026-12-03)"
+      },
+      en: {
+        appTitle: "Solar PV & Battery Energy Flow Model (SigenStor Upgrade)",
+        appSubtitle: "Existing System vs. Upgraded Architecture (Upgraded System 1 + New System 2)",
+        btnUpgraded: "Upgraded (2 Systems)",
+        btnExisting: "Existing (Baseline)",
+        btnSunny: "Sunny Day (12-02)",
+        btnMixed: "Mixed Weather Week",
+        kpiSolarLabel: "Total Daily Solar Generation",
+        kpiBatLabel: "Total Battery Capacity",
+        kpiGridLabel: "Daily Utility Grid Import",
+        kpiLoadLabel: "Self-Sufficiency Ratio",
+        diagramTitle: "Interactive Real-Time Energy Flow Diagram",
+        btnPlay: "Auto Play",
+        btnPause: "Pause",
+        sliderLabel: "24-Hour Simulation (Auto play or drag slider manually):",
+        batWindowLabel: "Battery Load Discharge Window:",
+        batFromLabel: "From",
+        batToLabel: "To",
+        batResetBtn: "Default",
+        archTitle: "Hardware Architecture",
+        sys1Header: "1. System 1 (Upgraded to Full Stack)",
+        sys1Desc: "• Existing: EC 25.0 TP + 48 Panels + 4 Battery Units<br>• Added: 8x 650W Panels + 4x Optimizers + 2x BAT Units (Total: 56 Panels / 6 BAT Units Full Stack)",
+        sys2Header: "2. System 2 (New Full-Scale Stack)",
+        sys2Desc: "• Added: SigenStor EC 25.0 TP (1 Unit) + Ground Kit<br>• Added: 48x 650W Panels (31.2 kWp) + 24x Optimizers<br>• Added: 6x BAT 10.0 Units (52.56 kWh Full Stack)",
+        sharedHeader: "3. Shared Core Equipment (No Duplication)",
+        sharedDesc: "• Reuses existing Sigen Gateway C60-2, TP-CT100, Emergency Switch AESS & Transmitter Kit ADCU-M0(10)",
+        chartTitle: "Power Metrics Chart (kW) — 24-Hour Power Profile",
+        tableTitle: "Energy Performance Comparison (Baseline vs. 2-System Upgrade)",
+        thScenario: "Operating Scenario (From Actual Logs)",
+        thOldGrid: "Grid Import (Before)",
+        thNewGrid: "Grid Import (After)",
+        thSaved: "Grid Reduction",
+        thSelf: "Self-Sufficiency",
+        rowSunny: "Sunny Day (Ref: 2026-12-02 | Load 221.5 kWh)",
+        rowMixed: "Mixed Weather Week (Avg ~83–95 kWh/day deficit)",
+        footerText: "Engineering Presentation Model — Calibrated against actual SigenStor load & generation logs (2026-12-02 / 2026-12-03)"
+      }
+    };
+
+    function populateHourSelects() {
+      const startSel = document.getElementById('batStartHour');
+      const endSel = document.getElementById('batEndHour');
+      if (!startSel || !endSel) return;
+
+      for (let h = 0; h <= 23; h++) {
+        const label = `${String(h).padStart(2, '0')}:00`;
+        startSel.add(new Option(label, h));
+        endSel.add(new Option(label, h));
+      }
+      resetBatteryWindow(false);
+    }
+
+    function resetBatteryWindow(shouldUpdate = true) {
+      document.getElementById('batStartHour').value = currentSystem === 'upgraded' ? 0 : 17;
+      document.getElementById('batEndHour').value = currentSystem === 'upgraded' ? 23 : 22;
+      if (shouldUpdate) updateSimulation();
+    }
+
+    function getBatteryWindow() {
+      const start = parseInt(document.getElementById('batStartHour').value, 10);
+      const end = parseInt(document.getElementById('batEndHour').value, 10);
+      return { start, end };
+    }
+
+    function isHourInDischargeWindow(tHour, start, end) {
+      if (start === end) return false;
+      if (start < end) {
+        return tHour >= start && tHour < end + 0.99;
+      }
+      // Overnight wrap-around window (e.g., 18 to 6)
+      return tHour >= start || tHour < end + 0.99;
+    }
+
+    function getStepMetrics(tHour, isUpgraded, isSunny) {
+      const waveA = Math.sin(tHour * 2.3) * 1.4 + Math.cos(tHour * 5.1) * 0.9;
+      const cloudDip = !isSunny
+        ? (0.52 + 0.25 * Math.sin(tHour * 1.4 + 0.7))
+        : (0.94 + 0.06 * Math.cos(tHour * 1.1));
+
+      let solarFactor = 0;
+      if (tHour >= 6.4 && tHour <= 18.1) {
+        solarFactor = Math.sin(((tHour - 6.4) / 11.7) * Math.PI);
+        if (solarFactor < 0) solarFactor = 0;
+      }
+
+      const rawSolarFactor = solarFactor * cloudDip;
+      const s1Peak = isUpgraded ? 16.5 : 13.5;
+      const s2Peak = isUpgraded ? 12.5 : 0;
+      const inv3Peak = 6.8;
+
+      const s1KW = rawSolarFactor > 0.01 ? Math.max(0, +(s1Peak * rawSolarFactor + waveA * 0.6 * rawSolarFactor).toFixed(1)) : 0;
+      const s2KW = (isUpgraded && rawSolarFactor > 0.01) ? Math.max(0, +(s2Peak * rawSolarFactor - waveA * 0.5 * rawSolarFactor).toFixed(1)) : 0;
+      const solarTotalKW = +(s1KW + s2KW).toFixed(1);
+      const inv3KW = rawSolarFactor > 0.01 ? Math.max(0, +(inv3Peak * Math.sin(((Math.max(6.4, Math.min(18.1, tHour)) - 6.4) / 11.7) * Math.PI) * (isSunny ? 0.98 : 0.75)).toFixed(1)) : 0;
+
+      let baseLoad = 8.0;
+      if (tHour >= 8.5 && tHour <= 17.5) {
+        baseLoad = 14.5 + Math.sin((tHour - 8.5) * 0.8) * 2.2;
+      } else if (tHour >= 17.5 && tHour <= 22.5) {
+        baseLoad = 9.2;
+      } else {
+        baseLoad = 7.5;
+      }
+      const loadKW = +Math.max(3.5, baseLoad + waveA * 1.15).toFixed(1);
+
+      const totalGenKW = +(solarTotalKW + inv3KW).toFixed(1);
+      const { start, end } = getBatteryWindow();
+      const dischargeAllowed = isHourInDischargeWindow(tHour, start, end);
+
+      let batSignedKW = 0;
+      let gridSignedKW = 0;
+
+      if (totalGenKW > loadKW) {
+        const surplus = +(totalGenKW - loadKW).toFixed(1);
+        const maxChg = isUpgraded ? 16.0 : 8.5;
+        if (!isUpgraded && tHour >= 14.5) {
+          batSignedKW = 0;
+          gridSignedKW = 0;
+        } else {
+          batSignedKW = +Math.min(surplus, maxChg).toFixed(1);
+          gridSignedKW = 0;
+        }
+      } else {
+        const deficit = +(loadKW - totalGenKW).toFixed(1);
+        if (dischargeAllowed) {
+          if (isUpgraded) {
+            if (!isSunny && tHour >= 3.5 && tHour <= 6.2) {
+              batSignedKW = 0;
+              gridSignedKW = deficit;
+            } else {
+              batSignedKW = -deficit;
+              gridSignedKW = 0;
+            }
+          } else {
+            const maxDis = 6.2;
+            batSignedKW = -Math.min(deficit, maxDis).toFixed(1);
+            gridSignedKW = +Math.max(0, deficit - maxDis).toFixed(1);
+          }
+        } else {
+          batSignedKW = 0;
+          gridSignedKW = deficit;
+        }
+      }
+
+      return {
+        s1KW,
+        s2KW,
+        solarTotalKW,
+        inv3KW,
+        batSignedKW,
+        gridSignedKW,
+        loadKW,
+        dischargeAllowed
+      };
+    }
+
+    function generate24HourSeries() {
+      const isUpgraded = currentSystem === 'upgraded';
+      const isSunny = currentWeather === 'sunny';
+      const points = [];
+      const steps = 96;
+
+      for (let i = 0; i <= steps; i++) {
+        const hourFloat = (i / steps) * 24;
+        const m = getStepMetrics(hourFloat, isUpgraded, isSunny);
+        points.push({
+          hourFloat,
+          solar: m.solarTotalKW,
+          inv3: m.inv3KW,
+          battery: m.batSignedKW,
+          grid: m.gridSignedKW,
+          load: -m.loadKW,
+          loadAbs: m.loadKW
+        });
+      }
+      return points;
+    }
+
+    function toggleSeries(key) {
+      visibleSeries[key] = !visibleSeries[key];
+      const item = document.querySelector(`.legend-item[data-series="${key}"]`);
+      if (item) item.classList.toggle('muted', !visibleSeries[key]);
+      render24HourChart();
+    }
+
+    function render24HourChart(liveMetrics = null, selectedHour = null) {
+      const svg = document.getElementById('metricsChart');
+      if (!svg) return;
+
+      const hourVal = selectedHour !== null ? selectedHour : parseInt(document.getElementById('hourSlider').value, 10);
+      const isUpgraded = currentSystem === 'upgraded';
+      const isSunny = currentWeather === 'sunny';
+      const activeM = liveMetrics || getStepMetrics(hourVal, isUpgraded, isSunny);
+
+      document.getElementById('chartModeBadge').textContent =
+        `00:00 – 24:00 | ${String(hourVal).padStart(2, '0')}:00  •  Load ${activeM.loadKW.toFixed(1)}kW  •  Bat ${activeM.batSignedKW >= 0 ? '+' : ''}${activeM.batSignedKW.toFixed(1)}kW`;
+
+      const width = 860;
+      const height = 315;
+      const padLeft = 44;
+      const padRight = 20;
+      const padTop = 22;
+      const padBottom = 34;
+
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+      const minY = -30;
+      const maxY = 30;
+
+      const xScale = (h) => padLeft + (h / 24) * plotW;
+      const yScale = (val) => {
+        const clamped = Math.max(minY, Math.min(maxY, val));
+        return padTop + ((maxY - clamped) / (maxY - minY)) * plotH;
+      };
+      const zeroY = yScale(0);
+
+      const data = generate24HourSeries();
+      const yTicks = [30, 20, 10, 0, -10, -20, -30];
+      const xTicks = [0, 4, 8, 12, 16, 20, 24];
+
+      let svgContent = `
+        <defs>
+          <linearGradient id="gradSolar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#facc15" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#facc15" stop-opacity="0.01"/>
+          </linearGradient>
+          <linearGradient id="gradInv3" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#84cc16" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#84cc16" stop-opacity="0.01"/>
+          </linearGradient>
+          <linearGradient id="gradBattery" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.26"/>
+            <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.04"/>
+          </linearGradient>
+          <linearGradient id="gradGrid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#6366f1" stop-opacity="0.26"/>
+            <stop offset="100%" stop-color="#6366f1" stop-opacity="0.02"/>
+          </linearGradient>
+          <linearGradient id="gradLoad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.03"/>
+          </linearGradient>
+        </defs>
+      `;
+
+      yTicks.forEach(tick => {
+        const y = yScale(tick);
+        const isZero = tick === 0;
+        svgContent += `
+          <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}"
+            stroke="${isZero ? '#475569' : '#262c34'}"
+            stroke-width="${isZero ? '1.3' : '1'}"
+            stroke-dasharray="${isZero ? '' : '3 3'}" />
+          <text x="${padLeft - 10}" y="${y + 4}" text-anchor="end"
+            fill="#94a3b8" font-size="11" font-family="JetBrains Mono">${tick}</text>
+        `;
+      });
+
+      xTicks.forEach(hr => {
+        const x = xScale(hr);
+        const label = `${String(hr).padStart(2, '0')}:00`;
+        const anchor = hr === 0 ? 'start' : (hr === 24 ? 'end' : 'middle');
+        svgContent += `
+          <text x="${x}" y="${height - 10}" text-anchor="${anchor}"
+            fill="#94a3b8" font-size="11" font-family="JetBrains Mono">${label}</text>
+        `;
+      });
+
+      ['grid', 'inv3', 'solar', 'battery', 'load'].forEach(key => {
+        if (!visibleSeries[key]) return;
+        const meta = seriesMeta[key];
+
+        const linePts = data.map((d, idx) => `${idx === 0 ? 'M' : 'L'} ${xScale(d.hourFloat).toFixed(1)} ${yScale(d[key]).toFixed(1)}`).join(' ');
+        const areaPts = `${linePts} L ${xScale(24).toFixed(1)} ${zeroY.toFixed(1)} L ${xScale(0).toFixed(1)} ${zeroY.toFixed(1)} Z`;
+
+        svgContent += `
+          <path d="${areaPts}" fill="url(#${meta.gradId})" />
+          <path d="${linePts}" fill="none" stroke="${meta.color}" stroke-width="1.8" stroke-linejoin="round" />
+        `;
+      });
+
+      const activeX = xScale(hourVal);
+      const livePoint = {
+        solar: activeM.solarTotalKW,
+        inv3: activeM.inv3KW,
+        battery: activeM.batSignedKW,
+        grid: activeM.gridSignedKW,
+        load: -activeM.loadKW
+      };
+
+      svgContent += `
+        <line x1="${activeX}" y1="${padTop}" x2="${activeX}" y2="${padTop + plotH}"
+          stroke="#00ffcc" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.95" />
+      `;
+
+      ['solar', 'inv3', 'battery', 'grid', 'load'].forEach(key => {
+        if (!visibleSeries[key]) return;
+        const meta = seriesMeta[key];
+        const py = yScale(livePoint[key]);
+        const valText = `${livePoint[key] > 0 && key === 'battery' ? '+' : ''}${livePoint[key].toFixed(1)}`;
+        const labelX = activeX > width - 110 ? activeX - 8 : activeX + 8;
+        const textAnchor = activeX > width - 110 ? 'end' : 'start';
+
+        svgContent += `
+          <circle cx="${activeX}" cy="${py}" r="5.5" fill="${meta.color}" stroke="#0a0a0a" stroke-width="1.8" />
+          <text x="${labelX}" y="${py - 5}" text-anchor="${textAnchor}"
+            fill="${meta.color}" font-size="10" font-weight="700" font-family="JetBrains Mono">${valText}</text>
+        `;
+      });
+
+      svgContent += `
+        <rect id="chartHoverOverlay" x="${padLeft}" y="${padTop}" width="${plotW}" height="${plotH}"
+          fill="transparent" style="cursor: crosshair;" />
+      `;
+
+      svg.innerHTML = svgContent;
+
+      const overlay = document.getElementById('chartHoverOverlay');
+      const tooltip = document.getElementById('chartTooltip');
+
+      overlay.addEventListener('mousemove', (e) => {
+        const rect = svg.getBoundingClientRect();
+        const svgX = ((e.clientX - rect.left) / rect.width) * width;
+        const ratio = Math.max(0, Math.min(1, (svgX - padLeft) / plotW));
+        const hoverHourFloat = ratio * 24;
+        const hh = Math.floor(hoverHourFloat);
+        const mm = Math.round((hoverHourFloat - hh) * 60);
+        const timeStr = `${String(hh).padStart(2, '0')}:${String(mm === 60 ? 0 : mm).padStart(2, '0')}`;
+
+        const pt = data.reduce((prev, curr) =>
+          Math.abs(curr.hourFloat - hoverHourFloat) < Math.abs(prev.hourFloat - hoverHourFloat) ? curr : prev
+        , data[0]);
+
+        tooltip.style.display = 'block';
+        tooltip.style.left = `${Math.min(window.innerWidth - 205, e.clientX + 14)}px`;
+        tooltip.style.top = `${Math.max(12, e.clientY - 20)}px`;
+
+        tooltip.innerHTML = `
+          <div class="tooltip-time">${timeStr}</div>
+          <div class="tooltip-row"><span style="color:#facc15">Solar</span><span>${pt.solar.toFixed(1)} kW</span></div>
+          <div class="tooltip-row"><span style="color:#84cc16">3rd Inv</span><span>${pt.inv3.toFixed(1)} kW</span></div>
+          <div class="tooltip-row"><span style="color:#2dd4bf">Battery</span><span>${pt.battery.toFixed(1)} kW</span></div>
+          <div class="tooltip-row"><span style="color:#6366f1">Grid</span><span>${pt.grid.toFixed(1)} kW</span></div>
+          <div class="tooltip-row"><span style="color:#a855f7">Load</span><span>${pt.load.toFixed(1)} kW</span></div>
+        `;
+      });
+
+      overlay.addEventListener('mouseleave', () => {
+        tooltip.style.display = 'none';
+      });
+    }
+
+    function updatePlayButtonUI() {
+      const btn = document.getElementById('btnAutoPlay');
+      const icon = document.getElementById('playIcon');
+      const label = document.getElementById('playLabel');
+      const key = isAutoPlaying ? 'btnPause' : 'btnPlay';
+
+      btn.classList.toggle('playing', isAutoPlaying);
+      btn.setAttribute('aria-pressed', String(isAutoPlaying));
+      icon.textContent = isAutoPlaying ? '❚❚' : '▶';
+      label.textContent = i18n[currentLang][key];
+    }
+
+    function startAutoPlay() {
+      stopAutoPlay(false);
+      isAutoPlaying = true;
+      updatePlayButtonUI();
+
+      const intervalMs = Math.max(220, Math.round(900 / playbackSpeed));
+      autoPlayTimer = setInterval(() => {
+        const slider = document.getElementById('hourSlider');
+        const nextHour = (parseInt(slider.value, 10) + 1) % 24;
+        slider.value = nextHour;
+        updateSimulation();
+      }, intervalMs);
+    }
+
+    function stopAutoPlay(updateUI = true) {
+      if (autoPlayTimer) {
+        clearInterval(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+      isAutoPlaying = false;
+      if (updateUI) updatePlayButtonUI();
+    }
+
+    function toggleAutoPlay() {
+      if (isAutoPlaying) {
+        stopAutoPlay();
+      } else {
+        startAutoPlay();
+      }
+    }
+
+    function setSpeed(speed) {
+      playbackSpeed = speed;
+      [1, 2, 4].forEach(s => {
+        document.getElementById(`btnSpeed${s}`).classList.toggle('active', s === speed);
+      });
+      if (isAutoPlaying) {
+        startAutoPlay();
+      }
+    }
+
+    function handleManualSlider() {
+      if (isAutoPlaying) {
+        stopAutoPlay();
+      }
+      updateSimulation();
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.getElementById('btnLangTH').classList.toggle('active', lang === 'th');
+      document.getElementById('btnLangEN').classList.toggle('active', lang === 'en');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.innerHTML = i18n[lang][key];
+      });
+      updatePlayButtonUI();
+      updateSimulation();
+    }
+
+    function setSystem(sys) {
+      currentSystem = sys;
+      document.getElementById('btnSysUpgraded').classList.toggle('active', sys === 'upgraded');
+      document.getElementById('btnSysExisting').classList.toggle('active', sys === 'existing');
+      document.getElementById('archBadge').textContent = sys === 'upgraded' ? '2 SYSTEMS' : '1 SYSTEM';
+      resetBatteryWindow(false);
+      updateSimulation();
+    }
+
+    function setWeather(w) {
+      currentWeather = w;
+      document.getElementById('btnWeatherSunny').classList.toggle('active', w === 'sunny');
+      document.getElementById('btnWeatherMixed').classList.toggle('active', w === 'mixed');
+      updateSimulation();
+    }
+
+    function updateKPIs() {
+      const isUpgraded = currentSystem === 'upgraded';
+      const isSunny = currentWeather === 'sunny';
+      const isTH = currentLang === 'th';
+
+      if (isUpgraded) {
+        document.getElementById('kpiSolarVal').textContent = isSunny ? "~305 kWh" : "~245 kWh";
+        document.getElementById('kpiSolarSub').textContent = isTH
+          ? "104 แผง (67.6 kWp) + 3rd Inv"
+          : "104 Panels (67.6 kWp) + 3rd Inv";
+
+        document.getElementById('kpiBatVal').textContent = "105.12 kWh";
+        document.getElementById('kpiBatSub').textContent = isTH
+          ? "12 Units (ใช้งานจริง ~94.6 kWh @ 90% DoD)"
+          : "12 Units (~94.6 kWh Usable @ 90% DoD)";
+
+        document.getElementById('kpiGridVal').textContent = isSunny ? "~0 – 3 kWh" : "~15 – 25 kWh";
+        document.getElementById('kpiGridSub').textContent = isSunny
+          ? (isTH ? "ลดลง 95–100% (จากเดิม 65.84 kWh)" : "95–100% reduction (from 65.84 kWh)")
+          : (isTH ? "ลดลง 75–85% (จากเดิม ~83–95 kWh)" : "75–85% reduction (from ~83–95 kWh)");
+
+        document.getElementById('kpiSelfVal').textContent = isSunny ? "99.3%" : "91.0%";
+        document.getElementById('kpiSelfSub').textContent = isTH
+          ? "พึ่งพาตนเองได้เกือบสมบูรณ์"
+          : "Near-complete energy independence";
+      } else {
+        document.getElementById('kpiSolarVal').textContent = isSunny ? "157.39 kWh" : "~137.1 kWh";
+        document.getElementById('kpiSolarSub').textContent = isTH
+          ? "เดิม 48 แผง (31.2 kWp) + 3rd Inv"
+          : "Existing 48 Panels (31.2 kWp) + 3rd Inv";
+
+        document.getElementById('kpiBatVal').textContent = "35.04 kWh";
+        document.getElementById('kpiBatSub').textContent = isTH
+          ? "4 Units (ใช้งานจริง ~31.5 kWh)"
+          : "4 Units (~31.5 kWh Usable)";
+
+        document.getElementById('kpiGridVal').textContent = isSunny ? "65.84 kWh" : "~89.0 kWh";
+        document.getElementById('kpiGridSub').textContent = isTH
+          ? "ต้องซื้อไฟเสริมช่วงกลางคืน-เช้ามืด"
+          : "Heavy night & dawn grid import";
+
+        document.getElementById('kpiSelfVal').textContent = isSunny ? "70.3%" : "60.6%";
+        document.getElementById('kpiSelfSub').textContent = isTH
+          ? "ยังพึ่งพา Grid ราว 30–40%"
+          : "30–40% grid dependency";
+      }
+    }
+
+    function updateSimulation() {
+      updateKPIs();
+      const hour = parseInt(document.getElementById('hourSlider').value, 10);
+      const isUpgraded = currentSystem === 'upgraded';
+      const isSunny = currentWeather === 'sunny';
+      const isTH = currentLang === 'th';
+
+      const m = getStepMetrics(hour, isUpgraded, isSunny);
+      const s1KW = m.s1KW;
+      const s2KW = m.s2KW;
+      const inv3KW = m.inv3KW;
+      const totalPV = +(s1KW + s2KW + inv3KW).toFixed(1);
+      const loadKW = m.loadKW;
+      const batKW = m.batSignedKW;
+      const gridKW = m.gridSignedKW;
+
+      let soc = 50;
+      if (totalPV > loadKW) {
+        soc = (hour >= 15 && isSunny && isUpgraded) ? 98 : Math.min(98, Math.round(30 + Math.max(0, hour - 6) * 7));
+      } else if (batKW < 0) {
+        soc = hour >= 18 ? Math.max(20, 92 - (hour - 18) * 11) : Math.max(12, 45 - hour * 5);
+      } else {
+        soc = 10;
+      }
+
+      const hh = String(hour).padStart(2, '0') + ":00";
+      let phaseText = "";
+      let badgeText = "";
+      if (totalPV > loadKW) {
+        phaseText = isTH ? `${hh} (ผลิตโซลาร์สูง + ชาร์จแบตเตอรี่)` : `${hh} (Solar Surplus + Battery Charging)`;
+        badgeText = "SOLAR + CHARGING";
+      } else if (batKW < 0) {
+        phaseText = isTH ? `${hh} (แบตเตอรี่จ่ายไฟแทนการไฟฟ้า)` : `${hh} (Battery Discharging to Load)`;
+        badgeText = "BATTERY DISCHARGE";
+      } else {
+        phaseText = isTH ? `${hh} (ดึงไฟเสริมจากการไฟฟ้า)` : `${hh} (Grid Import Support)`;
+        badgeText = "GRID IMPORT";
+      }
+      document.getElementById('timeDisplay').textContent = phaseText;
+      document.getElementById('phaseBadge').textContent = badgeText;
+
+      document.getElementById('groupNodeS2').style.opacity = isUpgraded ? '1' : '0.25';
+      document.getElementById('groupNodeEC2').style.opacity = isUpgraded ? '1' : '0.25';
+
+      document.getElementById('nodeS1Power').textContent = `${s1KW} kW`;
+      document.getElementById('nodeS1Desc').textContent = isUpgraded ? "56x 650W (36.4 kWp)" : "48x 650W (31.2 kWp)";
+
+      document.getElementById('nodeS2Power').textContent = isUpgraded ? `${s2KW} kW` : "0.0 kW";
+      document.getElementById('nodeS2Desc').textContent = isUpgraded ? "48x 650W (31.2 kWp)" : (isTH ? "ยังไม่ได้ติดตั้ง" : "Not Installed");
+
+      document.getElementById('nodeInv3Power').textContent = `${inv3KW} kW`;
+      document.getElementById('nodeGridPower').textContent = `${gridKW} kW`;
+      document.getElementById('nodeLoadPower').textContent = `${loadKW} kW`;
+
+      document.getElementById('nodeEC1Val').textContent = `PV: ${s1KW} kW`;
+      document.getElementById('nodeEC1Sub').textContent = isUpgraded ? "6x BAT (52.56 kWh)" : "4x BAT (35.04 kWh)";
+      document.getElementById('nodeEC2Val').textContent = isUpgraded ? `PV: ${s2KW} kW` : "Offline";
+      document.getElementById('nodeEC2Sub').textContent = isUpgraded ? "6x BAT (52.56 kWh)" : "-";
+
+      const batStatus = batKW > 0 ? `+${batKW} kW (CHG)` : (batKW < 0 ? `${batKW} kW (DIS)` : `0.0 kW (IDLE)`);
+      document.getElementById('nodeBatPower').textContent = batStatus;
+      document.getElementById('nodeBatSOC').textContent = isUpgraded
+        ? `SOC: ${soc}% | 105.12 kWh`
+        : `SOC: ${soc}% | 35.04 kWh`;
+      document.getElementById('nodeBatUnits').textContent = isUpgraded
+        ? "12 Units (6 + 6 Stack)"
+        : "4 Units (1 Stack)";
+
+      toggleFlow('pathS1toEC1', s1KW > 0, false);
+      toggleFlow('pathS2toEC2', isUpgraded && s2KW > 0, false);
+      toggleFlow('pathInv3toGW', inv3KW > 0, false);
+      toggleFlow('pathEC1toBat', batKW !== 0, batKW < 0);
+      toggleFlow('pathEC2toBat', isUpgraded && batKW !== 0, batKW < 0);
+      toggleFlow('pathEC1toGW', s1KW > 0 || batKW < 0, false);
+      toggleFlow('pathEC2toGW', isUpgraded && (s2KW > 0 || batKW < 0), false);
+      toggleFlow('pathGridtoGW', gridKW > 0, false);
+      toggleFlow('pathGWtoLoad', loadKW > 0, false);
+
+      render24HourChart(m, hour);
+    }
+
+    function toggleFlow(id, isActive, isReverse = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('inactive', !isActive);
+      el.classList.toggle('reverse', isActive && isReverse);
+    }
+
+    // Init
+    populateHourSelects();
+    updatePlayButtonUI();
+    updateSimulation();
+  </script>
+</body>
+</html>
+```[cite: 1, 2, 3, 4, 5]
