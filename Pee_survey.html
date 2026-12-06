@@ -899,11 +899,11 @@ function downloadText(text, filename, mime) {
     downloadBlob(new Blob(['﻿' + text], { type: (mime || 'text/plain') + ';charset=utf-8' }), filename);
 }
 const TH_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-const APP_INFO={version:'4.19.0',created:'2026-08-02',updated:'2026-11-25',author:'ลุงพี'};
+const APP_INFO={version:'4.20.0',created:'2026-08-02',updated:'2026-12-06',author:'ลุงพี'};
 const SURVEY_ICON = (document.querySelector('link[rel="icon"]') || {}).href || ''; /* ไอคอนแท็บ (ใช้ซ้ำในหน้ารายงาน) */
 const PHOTO = { store: {}, edit: [], MAX: 1600, Q: 0.82, seq: 0 }; /* รูปประกอบวัตถุ (ดูส่วนรูปภาพ) */
 const APP_CHANGELOG=[
-  ['4.19.0','2026-11-25','PDF: ซ่อนแถวไม่มีรูปในตารางสรุป (ทั้งปุ่ม PDF และรายงาน) · ภาพในตาราง PDF กว้าง 52mm (A8) สูงตามสัดส่วนจริง โดย ลุงพี'],
+  ['4.20.0','2026-12-06','เพิ่มคำว่า survey ในชื่อไฟล์ส่งออกทุกรูปแบบ · PDF ซ่อนแถวไม่มีรูปในตารางสรุป (ทั้งปุ่ม PDF และรายงาน) · ภาพในตาราง PDF กว้าง 52mm (A8) สูงตามสัดส่วนจริง โดย ลุงพี'],
   ['4.18.0','2026-11-24','เพิ่มฟีเจอร์เลือกแสดงป้ายตามประเภท (Polygon/Line/Marker/เสาไฟฟ้า/เสา+หม้อแปลง/ตู้ MDB/ต้นไม้) · แก้บั๊ก MarkerDrag error เมื่อ zoom โดย ลุงพี'],
   ['4.17.0','2026-11-24','แก้วัตถุเลื่อนตำแหน่งเมื่อ zoom: เปลี่ยน zoomSnap เป็น integer zoom เท่านั้น (1 ขั้น) ป้องกัน tile scaling artifact ที่ fractional zoom โดย ลุงพี'],
   ['4.16.0','2026-11-24','เขียนระบบหลบชนป้ายกำกับใหม่ทั้งหมด: ใช้ Leaflet CRS projection แทน containerPointToLatLng · leader line เป็นพิกัดภูมิศาสตร์ล้วน · คำนวณหลบชนใหม่ทุก pan/zoom · debounce ป้องกันคำนวณซ้ำ โดย ลุงพี'],
@@ -934,7 +934,7 @@ document.getElementById('appInfo').textContent = 'เวอร์ชัน ' + A
 /* ชื่อไฟล์ส่งออก: โครงการ_วันเดือนปี(พ.ศ.)_เวลา — เรียกครั้งเดียวต่อการส่งออก 1 ครั้ง */
 function exportBase() {
     const now = new Date();
-    return safeName(projectMeta().projectName) + '_' + now.getDate() + ' ' + TH_MONTHS_FULL[now.getMonth()] + ' ' + (now.getFullYear() + 543) +
+    return safeName(projectMeta().projectName) + '_survey_' + now.getDate() + ' ' + TH_MONTHS_FULL[now.getMonth()] + ' ' + (now.getFullYear() + 543) +
         '_' + pad(now.getHours(), 2) + '.' + pad(now.getMinutes(), 2);
 }
 
