@@ -306,20 +306,32 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
 </style>
 <!-- Pi Project Plan: โปรแกรมใหม่แยกจาก Project Plan เดิม (ลุงพีสั่ง 11 ธ.ค. 2569)
      ใช้ ASC Cloud (Supabase) เป็นฐานข้อมูลร่วมของทีม 7 คน — เข้าได้เฉพาะรายชื่อในตาราง pi_team
-     โหลด supabase-js ตัวเดียวพอ ไม่โหลด asc-cloud.js ทั้งชั้น (ต้องการเฉพาะ Auth ของ Supabase)
-     โหมดปรับปรุงคงเดิม: ตรวจสวิตช์ asc/maintenance.json ผ่าน AscCloud ถ้าไฟล์มีอยู่ -->
+     ⚠ ห้ามโหลด asc-cloud.js ในหน้านี้: AscCloud สร้าง Supabase client อีกตัว + เข้าไปคุมเซสชัน/โหมดปรับปรุง
+        ทำให้หน้า login ค้าง (ลุงพีเจอ 11 ธ.ค. 2569) — Pi ใช้ supabase-js + config โดยตรงเท่านั้น
+     โหมดปรับปรุง: ตรวจ maintenance.json เองแบบเบา ๆ (ไม่บล็อกถ้าอ่านไม่ได้) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script src="/asc/supabase-config.js"></script>
-<script src="/asc/asc-cloud.js"></script>
 <script>
 (function(){
-  // โหมดปรับปรุง: ใช้ AscCloud.maintenanceGuard ถ้าโหลดได้ (ไฟล์เดิมมีอยู่แล้วบนเว็บจริง)
-  window.addEventListener('load',function(){
-    try{ if(window.AscCloud&&AscCloud.maintenanceGuard) AscCloud.maintenanceGuard(true); }catch(e){}
-  });
-  // ตั้งค่า Supabase ให้ Pi Project Plan ใช้ (ถ้า /asc/supabase-config.js ยังไม่มีค่า ให้ใช้ค่าตรงนี้)
   window.PI_SUPABASE_URL = window.SUPABASE_URL || 'https://rcaslesvgilknupqmwrp.supabase.co';
   window.PI_SUPABASE_ANON = window.SUPABASE_ANON_KEY || 'sb_publishable_CI5Y4LzcJ3A8rPinxKmVyA_GvUS0Ba6';
+  window.addEventListener('load',function(){
+    // โหมดปรับปรุงแบบเบา: อ่าน maintenance.json จาก ASC Enterprise ถ้าเปิดอยู่ให้แจ้งเตือน (ไม่บล็อกการ login)
+    try{
+      fetch('https://peeraponggis.github.io/asc/maintenance.json?t='+Date.now(),{cache:'no-store'})
+        .then(r=>r.ok?r.json():null).then(cfg=>{
+          if(!cfg||!cfg.on) return;
+          const lang=(document.documentElement.lang||navigator.language||'th').slice(0,2).toLowerCase();
+          const msg=(cfg.message||{})[lang]||(cfg.message||{}).th||'ระบบกำลังปรับปรุง';
+          const box=document.createElement('div');
+          box.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#0b1f33,#12324f);color:#fff;font-family:Sarabun,Kanit,Tahoma,sans-serif;text-align:center';
+          box.innerHTML='<div style="max-width:520px"><div style="font-size:56px">🛠️</div><h1 style="font-size:26px;margin:10px 0 8px;font-weight:700"></h1><p style="font-size:16px;line-height:1.7"></p></div>';
+          box.querySelector('h1').textContent=(cfg.title||{})[lang]||(cfg.title||{}).th||'กำลังปรับปรุงระบบ';
+          box.querySelector('p').textContent=msg;
+          document.body.appendChild(box);
+        }).catch(()=>{});
+    }catch(e){}
+  });
 })();
 </script>
 </head>
@@ -741,7 +753,7 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
   <!-- Sidebar -->
   <nav id="sidebar">
     <div class="sb-header">
-      <div class="sb-logo">📋 Pi Project Plan<span>โปรแกรมบริหารโครงการ (ทีมงาน)</span><span class="sb-ver">v1.8.1 · 11 ธ.ค. 2569 · ข้อมูลร่วมบนคลาวด์</span></div>
+      <div class="sb-logo">📋 Pi Project Plan<span>โปรแกรมบริหารโครงการ (ทีมงาน)</span><span class="sb-ver">v1.8.2 · 11 ธ.ค. 2569 · ข้อมูลร่วมบนคลาวด์</span></div>
     </div>
     <div class="sb-nav">
       <button class="sb-btn active" data-menu="1" onclick="showMenu(1)"><span class="icon">⚙️</span>ตั้งค่าผู้ใช้งาน</button>
@@ -829,8 +841,9 @@ const DEFAULT_SAMPLE = [
    STATE
 ═══════════════════════════════════════════ */
 const STORE_KEY = 'pi_app_v1';
-const APP_VERSION = '1.8.1';
-/* Pi Project Plan v1.8.1 (11 ธ.ค. 2569) — แก้ดึงล่าสุดให้ข้อมูลคลาวด์เข้ามาแสดงจริง + ผู้สร้างโครงการ + รายชื่อแผนงานคลิกเลือกได้
+const APP_VERSION = '1.8.2';
+/* Pi Project Plan v1.8.2 (11 ธ.ค. 2569) — แก้หน้า login ค้าง: ไม่โหลด asc-cloud.js ซ้อน · timeout+ข้อความสถานะทุกขั้น login · สลับหน้าโปรแกรมก่อนโหลดข้อมูล
+   v1.8.1: แก้ดึงล่าสุดให้ข้อมูลคลาวด์เข้ามาแสดงจริง + ผู้สร้างโครงการ + รายชื่อแผนงานคลิกเลือกได้
    v1.8.0: โปรแกรมใหม่แยกจาก Project Plan เดิม · เข้าสู่ระบบเฉพาะทีม 7 คน (ตาราง pi_team) · ข้อมูลบน Supabase (pi_projects/pi_settings) · แอดมิน 2 คนจัดการทีม */
 const SAMPLE_KEY = 'pi_sample_v1';
 let appData = null;
@@ -4597,10 +4610,26 @@ function __piErrText(e){
   if(/Email not confirmed/i.test(m)) return 'ยังไม่ได้ยืนยันอีเมล กรุณาเปิดลิงก์ยืนยันในอีเมลก่อน';
   if(/rate limit|too many|over_request_rate/i.test(m)) return 'ลองบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่';
   if(/Failed to fetch|NetworkError|network/i.test(m)) return 'ติดต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ต';
-  if(/row-level security|violates row-level/i.test(m)) return 'ไม่มีสิทธิ์ทำรายการนี้ (RSL) — ถ้าเปิดหน้าค้างไว้นานให้ออกจากระบบแล้วเข้าใหม่';
+  if(/row-level security|violates row-level/i.test(m)) return 'ไม่มีสิทธิ์ทำรายการนี้ (RLS) — ตาราง Pi อาจถูกล็อกไว้ ให้ผู้ดูแลระบบตรวจ RLS ใน Supabase';
   if(/relation .* does not exist|schema cache|PGRST205/i.test(m)) return 'ยังไม่ได้สร้างตาราง Pi บนเซิร์ฟเวอร์ ให้ผู้ดูแลระบบรันไฟล์ SQL Pi Project Plan ก่อน';
   if(/already registered|already exists/i.test(m)) return 'อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบ';
+  if(/timeout|ค้างนาน/i.test(m)) return 'เชื่อมต่อนานผิดปกติ — ปิดแท็บ Pi/ASC อื่นที่เปิดค้าง แล้วกด Ctrl+F5 โหลดหน้าใหม่ หรือลองหน้าต่างไม่ระบุตัวตน';
   return m||'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ';
+}
+function __piWithTimeout(promise, ms, label){
+  let t;
+  const slow=new Promise((_,rej)=>{ t=setTimeout(()=>rej(new Error('timeout: '+(label||'เชื่อมต่อคลาวด์'))), ms); });
+  return Promise.race([promise,slow]).finally(()=>clearTimeout(t));
+}
+function __piLoginStatus(msg, isErr){
+  const err=document.getElementById('pi-login-err');
+  const hint=document.getElementById('pi-login-hint');
+  if(err){
+    err.textContent=msg||'';
+    err.style.display=msg?'block':'none';
+    err.style.color=isErr?'var(--danger)':'var(--text-m)';
+  }
+  if(hint&&msg) hint.textContent=msg;
 }
 function __piShowLogin(msg){
   const l=document.getElementById('pi-login'), m=document.getElementById('main-app');
@@ -4833,45 +4862,45 @@ async function piLogin(){
   const email=String(document.getElementById('pi-email').value||'').trim().toLowerCase();
   const pass=String(document.getElementById('pi-pass').value||'');
   const remember=document.getElementById('pi-remember');
-  const err=document.getElementById('pi-login-err');
   const btn=document.getElementById('pi-login-btn');
-  function fail(msg){ if(err){ err.textContent=msg; err.style.display='block'; } }
+  function fail(msg){ __piLoginStatus(msg,true); }
   if(!email||!pass){ fail('กรุณากรอกอีเมลและรหัสผ่าน'); return; }
   try{ localStorage.setItem('pi_remember_session', remember&&remember.checked?'1':'0'); }catch(e){}
   const sb=__piClient();
   if(!sb){ fail('ยังไม่ได้ตั้งค่าคลาวด์ (Supabase) กรุณาติดต่อผู้ดูแลระบบ'); return; }
   if(btn){ btn.disabled=true; btn.textContent='กำลังเข้าสู่ระบบ…'; }
+  __piLoginStatus('กำลังติดต่อเซิร์ฟเวอร์…', false);
   try{
-    const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+    const {data,error}=await __piWithTimeout(sb.auth.signInWithPassword({email,password:pass}), 20000, 'เข้าสู่ระบบ');
     if(error) throw error;
+    __piLoginStatus('เข้าสู่ระบบสำเร็จ กำลังตรวจรายชื่อทีมและโหลดข้อมูล…', false);
     await __piEnter(sb, data.user);
-  }catch(e){ fail(__piErrText(e)); }
+  }catch(e){ console.warn('piLogin',e); fail(__piErrText(e)+' — ถ้าค้าง ให้ปิดแท็บ Pi อื่นแล้วกด Ctrl+F5'); }
   finally{ if(btn){ btn.disabled=false; btn.textContent='เข้าสู่ระบบ'; } }
 }
 async function __piEnter(sb,user){
   __piUser=user||null;
-  try{ await __piLoadTeam(sb); }catch(e){ __piTeam=[]; }
   const email=String((user&&user.email)||'').toLowerCase();
+  // ตรวจทีมก่อนสลับหน้า (มี timeout กันค้าง) — ถ้าอ่าน pi_team ไม่ได้ ให้ใช้รายชื่อตั้งต้นในโค้ดแทนการบล็อก
+  try{ await __piWithTimeout(__piLoadTeam(sb), 12000, 'ตรวจรายชื่อทีม'); }
+  catch(e){ __piTeam=[]; console.warn('pi load team',e); }
   if(!__piInTeam(email)){
     try{ await sb.auth.signOut(); }catch(e){}
-    localStorage.removeItem('pi_supabase_auth'); sessionStorage.removeItem('pi_supabase_auth');
+    try{ localStorage.removeItem('pi_supabase_auth'); sessionStorage.removeItem('pi_supabase_auth'); }catch(e){}
+    __piUser=null;
     __piShowLogin('อีเมล '+email+' ไม่ได้อยู่ในรายชื่อทีม Pi Project Plan กรุณาติดต่อผู้ดูแลระบบ');
     return;
   }
   __piIsAdmin=__piIsTeamAdmin(email);
+  // สลับไปหน้าโปรแกรมทันที (ไม่รอโหลดข้อมูล) — ข้อมูลคลาวด์โหลดต่อเบื้องหลัง กันหน้า login ค้าง
   __piShowApp();
-  let pulledN=0;
-  try{ pulledN=await __piPullAll(sb,false); }
-  catch(e){
-    // ตารางยังไม่มี = ใช้ข้อมูลในเครื่องต่อ แต่บอกชัด
-    const hint=document.getElementById('pi-login-hint');
-    if(hint) hint.innerHTML='⚠️ ยังดึงข้อมูลจากคลาวด์ไม่ได้ ('+esc(__piErrText(e))+')<br>กำลังใช้ข้อมูลในเครื่องนี้ไปก่อน';
-    console.warn('pi pull',e);
-  }
   __piReady=true;
+  let pulledN=0, pullErr=null;
+  try{ pulledN=await __piWithTimeout(__piPullAll(sb,false), 20000, 'โหลดข้อมูลจากคลาวด์'); }
+  catch(e){ pullErr=e; console.warn('pi pull',e); }
   __piRedrawAll();
-  piRenderCloudStatus();
-  toast('✅ เข้าสู่ Pi Project Plan แล้ว ('+email+')'+(pulledN?(' · โหลด '+pulledN+' โครงการจากคลาวด์'):' · บนคลาวด์ยังไม่มีโครงการ'));
+  piRenderCloudStatus(pullErr);
+  toast('✅ เข้าสู่ Pi Project Plan แล้ว ('+email+')'+(pullErr?(' · โหลดข้อมูลในเครื่องไปก่อน ('+__piErrText(pullErr)+')'):(pulledN?(' · โหลด '+pulledN+' โครงการจากคลาวด์'):' · บนคลาวด์ยังไม่มีโครงการ')));
 }
 function piShowSignup(ev){
   if(ev) ev.preventDefault();
@@ -4924,14 +4953,16 @@ if(currentProject){ fillProjectForm(); renderLeadsTags(); }
   if(mailEl) mailEl.addEventListener('keydown',e=>{ if(e.key==='Enter') piLogin(); });
   if(!sb){ __piShowLogin('ยังไม่ได้ตั้งค่าคลาวด์ (Supabase) กรุณาติดต่อผู้ดูแลระบบ'); return; }
   __piShowLogin('');
-  sb.auth.getSession().then(async r=>{
+  // ถ้ามีเซสชันเดิม ให้เข้าตรงโดยไม่ต้องรอ getSession นาน (timeout 8 วิ แล้วยังอยู่หน้า login ให้กดเข้าสู่ระบบเอง)
+  let booted=false;
+  __piWithTimeout(sb.auth.getSession(), 8000, 'ตรวจเซสชันเดิม').then(async r=>{
     const user=r&&r.data&&r.data.session&&r.data.session.user;
-    if(user) await __piEnter(sb,user);
-  }).catch(e=>{ console.warn('pi boot',e); });
+    if(user&&!booted){ booted=true; await __piEnter(sb,user); }
+  }).catch(e=>{ console.warn('pi boot session',e); });
   sb.auth.onAuthStateChange(async (_evt,session)=>{
     const user=session&&session.user;
-    if(user&&!__piUser) { try{ await __piEnter(sb,user); }catch(e){} }
-    if(!user&&__piUser){ __piUser=null; __piReady=false; __piShowLogin(''); }
+    if(user&&!__piUser&&!booted) { booted=true; try{ await __piEnter(sb,user); }catch(e){ console.warn('pi auth change',e); } }
+    if(!user&&__piUser){ __piUser=null; __piReady=false; booted=false; __piShowLogin(''); }
   });
 })();
 if(window.matchMedia('(prefers-color-scheme: dark)').matches){
