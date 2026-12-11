@@ -466,6 +466,10 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
               <label>จำนวนวันทำงาน (WorkDays)</label>
               <div class="readonly-val" id="p-workdays">—</div>
             </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label>ผู้สร้างโครงการนี้ (Pi Project Plan)</label>
+              <div class="readonly-val" id="p-createdby">—</div>
+            </div>
           </div>
         </div>
         <div class="card">
@@ -676,6 +680,14 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
       <div class="section-header">
         <span class="section-title">💾 บันทึกโครงการทั้งหมด</span>
       </div>
+      <div class="card" style="padding:20px;max-width:700px" id="pi-plan-list-card">
+        <div class="card-title">📋 รายชื่อแผนงาน (โครงการบนคลาวด์)</div>
+        <p style="margin-bottom:10px;color:var(--text-m);font-size:13px">คลิกชื่อแผนงานเพื่อนำมาแสดงและแก้ไขต่อ · แสดงผู้สร้างและวันที่สร้างไว้ในรายการ</p>
+        <div id="pi-plan-list" style="font-size:13px;line-height:1.9">กำลังโหลดรายชื่อ…</div>
+        <div class="btn-group" style="flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-outline btn-sm" onclick="piOpenPlanList(true)">⟳ โหลดรายชื่อใหม่จากคลาวด์</button>
+        </div>
+      </div>
       <div class="card" style="padding:20px;max-width:600px">
         <p style="margin-bottom:10px;color:var(--text-m)">ส่งออกข้อมูลทั้งหมดทุกเมนู เป็นไฟล์ JSON ฉบับเดียว เพื่อสำรองข้อมูลหรือนำไปใช้ต่อ — ในไฟล์มี:</p>
         <ul id="save-all-check" class="save-check"></ul>
@@ -695,7 +707,7 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
         <div id="pi-cloud-status" style="font-size:13px;line-height:1.8">กำลังตรวจการเชื่อมต่อ…</div>
         <div style="font-size:12.5px;color:var(--text-m);line-height:1.8;margin-top:6px">ข้อมูลโครงการและรายการตัวอย่างบนเครื่องนี้จะซิงก์ขึ้นคลาวด์อัตโนมัติเมื่อแก้ไข (และตอนออกจากโปรแกรม) · เปิดโปรแกรมครั้งถัดไปจะโหลดจากคลาวด์ก่อน · <b>ปุ่ม ⟳ ดึงล่าสุด</b> ใช้ดึงงานที่เพื่อนร่วมทีมบันทึกไว้</div>
         <div class="btn-group" style="flex-wrap:wrap;margin-top:10px">
-          <button class="btn btn-success btn-sm" onclick="piPullLatest(true)">⟳ ดึงล่าสุดจากคลาวด์</button>
+          <button class="btn btn-success btn-sm" onclick="piPullLatest()">⟳ ดึงล่าสุดจากคลาวด์</button>
           <button class="btn btn-outline btn-sm" onclick="piPushNow()">☁️ บันทึกขึ้นคลาวด์ตอนนี้</button>
         </div>
         <div id="pi-team-admin" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:14px">
@@ -729,7 +741,7 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
   <!-- Sidebar -->
   <nav id="sidebar">
     <div class="sb-header">
-      <div class="sb-logo">📋 Pi Project Plan<span>โปรแกรมบริหารโครงการ (ทีมงาน)</span><span class="sb-ver">v1.8.0 · 11 ธ.ค. 2569 · ข้อมูลร่วมบนคลาวด์</span></div>
+      <div class="sb-logo">📋 Pi Project Plan<span>โปรแกรมบริหารโครงการ (ทีมงาน)</span><span class="sb-ver">v1.8.1 · 11 ธ.ค. 2569 · ข้อมูลร่วมบนคลาวด์</span></div>
     </div>
     <div class="sb-nav">
       <button class="sb-btn active" data-menu="1" onclick="showMenu(1)"><span class="icon">⚙️</span>ตั้งค่าผู้ใช้งาน</button>
@@ -817,9 +829,9 @@ const DEFAULT_SAMPLE = [
    STATE
 ═══════════════════════════════════════════ */
 const STORE_KEY = 'pi_app_v1';
-const APP_VERSION = '1.8.0';
-/* Pi Project Plan v1.8.0 (11 ธ.ค. 2569) — โปรแกรมใหม่แยกจาก Project Plan เดิม:
-   เข้าสู่ระบบเฉพาะทีม 7 คน (ตาราง pi_team) · ข้อมูลบน Supabase (pi_projects/pi_settings) · แอดมิน 2 คนจัดการทีม */
+const APP_VERSION = '1.8.1';
+/* Pi Project Plan v1.8.1 (11 ธ.ค. 2569) — แก้ดึงล่าสุดให้ข้อมูลคลาวด์เข้ามาแสดงจริง + ผู้สร้างโครงการ + รายชื่อแผนงานคลิกเลือกได้
+   v1.8.0: โปรแกรมใหม่แยกจาก Project Plan เดิม · เข้าสู่ระบบเฉพาะทีม 7 คน (ตาราง pi_team) · ข้อมูลบน Supabase (pi_projects/pi_settings) · แอดมิน 2 คนจัดการทีม */
 const SAMPLE_KEY = 'pi_sample_v1';
 let appData = null;
 let currentProject = null;
@@ -1541,6 +1553,7 @@ function renderSaveAll(){
   if(el) el.innerHTML=saveAllSummary().map(([k,v])=>`<li>✅ <b>${esc(k)}</b> — ${esc(v)}</li>`).join('');
   renderSaveFolderInfo();
   if(typeof piRenderCloudStatus==='function') piRenderCloudStatus();
+  if(typeof piRenderPlanList==='function') piRenderPlanList();
 }
 // Daily Report ที่เปิดค้างแต่ยังไม่กดบันทึก → เก็บค่าในฟอร์มก่อน
 function collectOpenDailyForm(){
@@ -1619,9 +1632,10 @@ function collectUserForm(){
    MENU 2 — PROJECT INFO
 ═══════════════════════════════════════════ */
 function blankProject(){
+  const me=(typeof __piUser!=='undefined'&&__piUser&&__piUser.email)?String(__piUser.email).toLowerCase():'';
   return {id:uuid(),projectName:'',address:'',contact:'',projectManager:'',projectManagerPhone:'',kwp:'',
     team:[],leads:[],startDate:'',endDate:'',workDays:0,notes:'',items:[],
-    reportEnabled:false,weeklyReports:[]};
+    reportEnabled:false,weeklyReports:[],createdBy:me,createdAt:new Date().toISOString()};
 }
 function newProject(){
   if(!confirm('เริ่มโครงการใหม่? โครงการที่เปิดอยู่จะถูกแทนที่ (ควรกด 💾 บันทึก JSON ทั้งหมด เก็บไว้ก่อน)')) return;
@@ -1684,6 +1698,8 @@ function fillProjectForm(){
   document.getElementById('p-caldays').textContent=calDays(currentProject.startDate,currentProject.endDate)+' วัน';
   document.getElementById('p-workdays').textContent=(currentProject.workDays||0)+' วัน';
   document.getElementById('p-notes').value=currentProject.notes||'';
+  { const el=document.getElementById('p-createdby');
+    if(el) el.textContent=(currentProject.createdBy||'— ยังไม่ระบุผู้สร้าง (โครงการเดิม/นำเข้าไฟล์)')+(currentProject.createdAt?(' · สร้างเมื่อ '+new Date(currentProject.createdAt).toLocaleString('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):''); }
 }
 function onProjectDateChange(){
   const s=getDateISO('p-start');
@@ -1731,6 +1747,8 @@ function applyProjectData(raw){
   if(!p.leads) p.leads=[];
   if(!p.weeklyReports) p.weeklyReports=[];
   if(p.reportEnabled===undefined) p.reportEnabled=false;
+  if(!p.createdBy&&typeof __piUser!=='undefined'&&__piUser&&__piUser.email) p.createdBy=String(__piUser.email).toLowerCase();
+  if(!p.createdAt) p.createdAt=new Date().toISOString();
   currentProject=p;
   migrateLeadsToArray(p);
   ensureTeam(p);
@@ -4614,27 +4632,85 @@ function __piIsTeamAdmin(email){
   const e=String(email||'').toLowerCase();
   return PI_ADMIN_PROLOGUE.includes(e) || __piTeam.some(t=>t.email===e&&t.is_admin);
 }
+function __piCreatorLabel(p){
+  if(!p) return '—';
+  const by=p.createdBy||'—';
+  const at=p.createdAt?(' · '+new Date(p.createdAt).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})):'';
+  return by+at;
+}
 async function __piPullAll(sb, announce){
   const {data:rows,error}=await sb.from('pi_projects').select('project_id,data,updated_at,updated_by').order('updated_at',{ascending:false});
   if(error) throw error;
-  const projects=(rows||[]).map(r=>r.data).filter(Boolean);
-  if(projects.length){
-    appData.projects=projects;
-    if(!projects.some(p=>p.id===appData.currentProjectId)) appData.currentProjectId=projects[0].id;
+  const cloud=(rows||[]).filter(r=>r&&r.data&&r.data.id);
+  const byId=new Map();
+  // เริ่มจากโครงการบนคลาวด์ (ใหม่สุดก่อน) — คลาวด์ชนะเสมอเมื่อดึงล่าสุด
+  cloud.forEach(r=>{ const p=r.data; migrateLeadsToArray(p); ensureTeam(p); byId.set(p.id,p); });
+  // รวมโครงการในเครื่องที่ยังไม่ขึ้นคลาวด์ (กันหาย) ถ้า id ชนกัน ใช้ของคลาวด์
+  (appData.projects||[]).forEach(p=>{ if(p&&p.id&&!byId.has(p.id)){ migrateLeadsToArray(p); ensureTeam(p); byId.set(p.id,p); } });
+  const merged=[...byId.values()];
+  if(merged.length){
+    appData.projects=merged;
+    if(!merged.some(p=>p.id===appData.currentProjectId)) appData.currentProjectId=merged[0].id;
+    currentProject=null;
     syncCurrentProject();
-    appData.projects.forEach(p=>{ migrateLeadsToArray(p); ensureTeam(p); });
   }
   const {data:srow,error:serr}=await sb.from('pi_settings').select('sample_items,updated_at').eq('id','sample').maybeSingle();
   if(serr) throw serr;
   if(srow&&Array.isArray(srow.sample_items)&&srow.sample_items.length) sampleItems=srow.sample_items;
-  // เก็บลงเครื่องทันที ไม่ให้การดึงทับงานที่ยังไม่ได้ซิงก์ (เฉพาะเมื่อไม่มีงานค้างของเครื่องนี้)
-  if(!__piDirty&&!__piSampleDirty){
-    try{ localStorage.setItem(STORE_KEY,JSON.stringify(appData)); }catch(e){}
-    try{ localStorage.setItem(SAMPLE_KEY,JSON.stringify(sampleItems)); }catch(e){}
-  }
+  // เก็บลงเครื่องทันที (การดึงล่าสุด = เจตนาทับงานในเครื่อง จึงเขียนทับเสมอ)
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify(appData)); }catch(e){}
+  try{ localStorage.setItem(SAMPLE_KEY,JSON.stringify(sampleItems)); }catch(e){}
+  __piDirty=false; __piSampleDirty=false;
   __piLastPullAt=new Date().toISOString();
-  if(announce) toast('✅ ดึงข้อมูลล่าสุดจากคลาวด์แล้ว ('+projects.length+' โครงการ)');
-  return projects.length;
+  if(announce) toast('✅ ดึงล่าสุดแล้ว: '+cloud.length+' โครงการบนคลาวด์ (แสดง '+merged.length+' โครงการ)');
+  return cloud.length;
+}
+function __piRedrawAll(){
+  try{ fillProjectForm(); }catch(e){}
+  try{ renderLeadsTags(); }catch(e){}
+  try{ renderTaskTable(); }catch(e){}
+  try{ renderSampleList(); }catch(e){}
+  try{ renderMenu1Fields(); }catch(e){}
+  try{ const sbId=document.getElementById('sb-username'); if(sbId) sbId.textContent='👤 '+(appData.user.username||'admin'); }catch(e){}
+  if(typeof renderSaveAll==='function') renderSaveAll();
+  if(typeof piRenderPlanList==='function') piRenderPlanList();
+}
+async function piOpenPlanList(forcePull){
+  const sb=__piClient(); if(!sb) return;
+  if(forcePull){
+    try{ await __piPullAll(sb,false); __piRedrawAll(); }
+    catch(e){ toast('❌ โหลดรายชื่อจากคลาวด์ไม่สำเร็จ: '+__piErrText(e)); }
+  }
+  piRenderPlanList();
+  if(typeof piRenderCloudStatus==='function') piRenderCloudStatus();
+}
+function piRenderPlanList(){
+  const el=document.getElementById('pi-plan-list'); if(!el) return;
+  const list=(appData&&appData.projects)||[];
+  if(!list.length){ el.innerHTML='<span style="color:var(--text-m)">ยังไม่มีโครงการ — กด "⟳ โหลดรายชื่อใหม่จากคลาวด์" หรือสร้างโครงการใหม่ที่เมนู บันทึกโครงการทั้งหมด</span>'; return; }
+  const curId=currentProject&&currentProject.id;
+  el.innerHTML=list.map(p=>{
+    const isCur=p.id===curId;
+    const items=(p.items||[]).length, subs=(p.items||[]).reduce((n,m)=>n+(m.subItems||[]).length,0);
+    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 8px;border:1.5px solid ${isCur?'var(--primary)':'var(--border)'};border-radius:8px;margin-bottom:6px;background:${isCur?'var(--surface2)':'transparent'}">
+      <button class="btn ${isCur?'btn-success':'btn-outline'} btn-sm" onclick="piSelectProject('${esc(p.id)}')">${isCur?'● กำลังแสดง':'เปิดแผนงานนี้'}</button>
+      <span style="font-weight:700">${esc(p.projectName||'(ไม่มีชื่อโครงการ)')}</span>
+      <span class="text-muted">${esc(String(items)+' หัวข้อ · '+String(subs)+' รายการย่อย')}</span>
+      <span class="text-muted">👤 ผู้สร้าง: ${esc(__piCreatorLabel(p))}</span>
+    </div>`;
+  }).join('');
+}
+async function piSelectProject(projectId){
+  if(!projectId) return;
+  collectProjectText();
+  const target=(appData.projects||[]).find(p=>p.id===projectId);
+  if(!target){ toast('❌ ไม่พบโครงการนี้'); return; }
+  appData.currentProjectId=projectId;
+  currentProject=target;
+  try{ localStorage.setItem(STORE_KEY,JSON.stringify(appData)); }catch(e){}
+  __piRedrawAll();
+  showMenu(2);
+  toast('✅ เปิดแผนงาน: '+(target.projectName||'(ไม่มีชื่อ)')+' · ผู้สร้าง '+__piCreatorLabel(target));
 }
 async function __piPushAll(sb){
   if(__piSyncing) return;
@@ -4684,16 +4760,19 @@ async function piPushNow(){
   catch(e){ toast('❌ บันทึกขึ้นคลาวด์ไม่สำเร็จ: '+__piErrText(e)); piRenderCloudStatus(e); }
 }
 async function piPullLatest(force){
-  const sb=__piClient(); if(!sb) return;
-  if(__piDirty&&!force){
-    const ok=await confirmDelete('ดึงข้อมูลล่าสุด','เครื่องนี้ยังมีงานที่<b>ยังไม่ซิงก์ขึ้นคลาวด์</b><br>ดึงล่าสุดจะทับงานในเครื่องนี้ด้วยงานบนคลาวด์ — ดึงต่อไหม?');
+  const sb=__piClient(); if(!sb){ toast('❌ ยังไม่ได้ตั้งค่าคลาวด์'); return; }
+  // กดปุ่ม "ดึงล่าสุด" = เจตนาทับงานในเครื่องด้วยการบนคลาวด์เสมอ (force จากปุ่ม)
+  // ถ้ามีงานค้าง ให้ยืนยันก่อน กันกดพลาด — ยกเลิก = ไม่แตะข้อมูล
+  if(__piDirty){
+    flushForms();
+    const ok=await confirmDelete('ดึงข้อมูลล่าสุด','เครื่องนี้ยังมีงานที่<b>ยังไม่ซิงก์ขึ้นคลาวด์</b><br>ดึงล่าสุดจะทับงานในเครื่องนี้ด้วยงานบนคลาวด์ — ดึงต่อไหม?<br><span style="color:var(--text-m)">กดยกเลิกเพื่อบันทึกงานในเครื่องขึ้นคลาวด์ก่อนด้วยปุ่ม ☁️ บันทึกตอนนี้</span>');
     if(!ok) return;
   }
   try{
-    await __piPullAll(sb,true);
-    fillProjectForm(); renderLeadsTags(); renderTaskTable(); renderSampleList();
-    if(typeof renderSaveAll==='function') renderSaveAll();
+    const n=await __piPullAll(sb,true);
+    __piRedrawAll();
     piRenderCloudStatus();
+    if(!n) toast('ℹ️ บนคลาวด์ยังไม่มีโครงการ — แก้ไขโครงการแล้วกด ☁️ บันทึกขึ้นคลาวด์ตอนนี้');
   }catch(e){ toast('❌ ดึงจากคลาวด์ไม่สำเร็จ: '+__piErrText(e)); piRenderCloudStatus(e); }
 }
 function piRenderCloudStatus(lastErr){
@@ -4781,7 +4860,8 @@ async function __piEnter(sb,user){
   }
   __piIsAdmin=__piIsTeamAdmin(email);
   __piShowApp();
-  try{ await __piPullAll(sb,false); }
+  let pulledN=0;
+  try{ pulledN=await __piPullAll(sb,false); }
   catch(e){
     // ตารางยังไม่มี = ใช้ข้อมูลในเครื่องต่อ แต่บอกชัด
     const hint=document.getElementById('pi-login-hint');
@@ -4789,10 +4869,9 @@ async function __piEnter(sb,user){
     console.warn('pi pull',e);
   }
   __piReady=true;
-  fillProjectForm(); renderLeadsTags(); renderTaskTable(); renderSampleList();
-  if(typeof renderSaveAll==='function') renderSaveAll();
+  __piRedrawAll();
   piRenderCloudStatus();
-  toast('✅ เข้าสู่ Pi Project Plan แล้ว ('+email+')');
+  toast('✅ เข้าสู่ Pi Project Plan แล้ว ('+email+')'+(pulledN?(' · โหลด '+pulledN+' โครงการจากคลาวด์'):' · บนคลาวด์ยังไม่มีโครงการ'));
 }
 function piShowSignup(ev){
   if(ev) ev.preventDefault();
