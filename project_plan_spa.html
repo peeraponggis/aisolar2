@@ -168,6 +168,8 @@ button{cursor:pointer}
 .sample-main-hdr .desc-text{flex:1;color:var(--primary)}
 .sample-main-hdr .add-btn{background:var(--primary);color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;flex-shrink:0}
 .sample-main-hdr .add-btn:hover{opacity:.85}
+.sample-main-hdr .del-btn,.sample-sub-item .del-btn{background:var(--danger);color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;flex-shrink:0}
+.sample-main-hdr .del-btn:hover,.sample-sub-item .del-btn:hover{opacity:.85}
 .sample-main-hdr .toggle-btn{background:none;border:none;color:var(--text-m);cursor:pointer;font-size:12px;padding:0;flex-shrink:0}
 .sample-subs{border-top:1px solid var(--border);background:var(--surface)}
 .sample-sub-item{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 20px;cursor:grab;font-size:12px;border-bottom:1px solid var(--border);user-select:none}
@@ -668,7 +670,7 @@ span.flatpickr-weekday{color:var(--primary)!important;font-weight:600}
   <!-- Sidebar -->
   <nav id="sidebar">
     <div class="sb-header">
-      <div class="sb-logo">📋 Project Plan<span>โปรแกรมบริหารโครงการ</span><span class="sb-ver">v1.7.3 · ปรับปรุง 4 พ.ย. 2569</span></div>
+      <div class="sb-logo">📋 Project Plan<span>โปรแกรมบริหารโครงการ</span><span class="sb-ver">v1.7.4 · ปรับปรุง 11 ธ.ค. 2569</span></div>
     </div>
     <div class="sb-nav">
       <button class="sb-btn active" data-menu="1" onclick="showMenu(1)"><span class="icon">⚙️</span>ตั้งค่าผู้ใช้งาน</button>
@@ -756,7 +758,7 @@ const DEFAULT_SAMPLE = [
    STATE
 ═══════════════════════════════════════════ */
 const STORE_KEY = 'pp_app_v3';
-const APP_VERSION = '1.7.3';
+const APP_VERSION = '1.7.4';
 const SAMPLE_KEY = 'pp_sample_v3';
 let appData = null;
 let currentProject = null;
@@ -863,9 +865,60 @@ function uuid(){ return 'id'+Math.random().toString(36).slice(2)+Date.now().toSt
 
 function toast(msg, dur=2800){
   const t=document.getElementById('toast');
-  t.textContent=msg; t.classList.add('show');
+  t.innerHTML='';
+  const span=document.createElement('span'); span.textContent=msg; t.appendChild(span);
+  t.classList.add('show');
   clearTimeout(t._tid);
-  t._tid=setTimeout(()=>t.classList.remove('show'), dur);
+  t._tid=setTimeout(()=>{ t.classList.remove('show'); t.innerHTML=''; }, dur);
+}
+
+/* ═══════════════════════════════════════════
+   ยืนยันการลบ + กู้คืน (ลุงพีสั่ง 11 ธ.ค. 2569 · ปุ่มลบทุกจุดในรายการงานและรายการตัวอย่าง)
+   - กดลบ → กล่อง modal ต้องยืนยันก่อนเสมอ · ยกเลิก = ไม่แตะข้อมูล
+   - ลบแล้วเก็บสำเนาไว้ในหน่วยความจำจนปิดแท็บ/ออกจากโปรแกรม (ไม่ลง localStorage)
+     toast แสดงปุ่ม "↩️ กู้คืน" กดคืนตำแหน่งเดิม · กด ✕ หรือเวลาหมด = ลบถาวร
+═══════════════════════════════════════════ */
+function cloneForUndo(obj){ return JSON.parse(JSON.stringify(obj)); }
+function confirmDelete(title, bodyHtml){
+  return new Promise(resolve=>{
+    const old=document.getElementById('confirm-delete-box'); if(old) old.remove();
+    const d=document.createElement('div'); d.className='fs-ask'; d.id='confirm-delete-box';
+    d.innerHTML=`<div class="fs-box" role="alertdialog" aria-label="ยืนยันการลบ">
+      <div style="font-weight:700;color:var(--danger);margin-bottom:8px">🗑 ${esc(title)}</div>
+      <div>${bodyHtml}</div>
+      <div style="font-size:12px;color:var(--text-m);margin-top:8px">ลบแล้วกด ↩️ กู้คืนได้จนกว่าจะออกจากโปรแกรม</div>
+      <div class="btn-group" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+        <button class="btn btn-secondary btn-sm" data-act="cancel">ยกเลิก</button>
+        <button class="btn btn-danger btn-sm" data-act="ok">🗑 ลบ</button>
+      </div></div>`;
+    document.body.appendChild(d);
+    const done=v=>{ d.remove(); document.removeEventListener('keydown',onKey,true); resolve(v); };
+    const onKey=e=>{ if(e.key==='Escape'){ e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown',onKey,true);
+    d.querySelector('[data-act=ok]').onclick=()=>done(true);
+    d.querySelector('[data-act=cancel]').onclick=()=>done(false);
+    d.addEventListener('mousedown',e=>{ if(e.target===d) done(false); });
+    setTimeout(()=>{ const b=d.querySelector('[data-act=cancel]'); if(b) b.focus(); },0);
+  });
+}
+function showUndoToast(label, undoFn){
+  const t=document.getElementById('toast');
+  if(!t) return;
+  t.innerHTML='';
+  const span=document.createElement('span'); span.textContent='🗑 ลบแล้ว: '+label+' · '; t.appendChild(span);
+  const btn=document.createElement('button');
+  btn.type='button'; btn.textContent='↩️ กู้คืน';
+  btn.style.cssText='margin-left:6px;background:#fff;color:#2e7d32;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer';
+  btn.onclick=()=>{ clearTimeout(t._tid); t.classList.remove('show'); t.innerHTML=''; try{ undoFn(); }catch(e){ console.warn('undo',e); toast('❌ กู้คืนไม่สำเร็จ: '+e.message); } };
+  t.appendChild(btn);
+  const x=document.createElement('button');
+  x.type='button'; x.textContent='✕'; x.setAttribute('aria-label','ปิด');
+  x.style.cssText='margin-left:6px;background:transparent;color:#fff;border:none;cursor:pointer;font-size:15px';
+  x.onclick=()=>{ clearTimeout(t._tid); t.classList.remove('show'); t.innerHTML=''; };
+  t.appendChild(x);
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid=setTimeout(()=>{ t.classList.remove('show'); t.innerHTML=''; }, 15000);
 }
 
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -1369,6 +1422,7 @@ function flushForms(){
   saveStore();
   return passOk;
 }
+
 // ออกจากระบบ: บันทึกลงเบราว์เซอร์ (ข้อมูลยังอยู่ เปิดใหม่ทำงานต่อได้) แล้วปิดแท็บ — ปิดไม่ได้ (แท็บที่ผู้ใช้เปิดเอง) ไปหน้า ASC Studio
 const ASC_HOME='https://peeraponggis.github.io/asc/index.html';
 function logout(){
@@ -1474,11 +1528,14 @@ function handleLogo(inp){
   r.onload=e=>{ appData.user.logo=e.target.result; document.getElementById('logo-preview').innerHTML=`<img src="${e.target.result}" alt="logo"/>`; saveStore(); };
   r.readAsDataURL(f);
 }
-function clearLogo(){
+async function clearLogo(){
+  const prev=appData.user.logo;
+  if(prev&&!await confirmDelete('ลบโลโก้บริษัท','ลบโลโก้บริษัทที่แสดงใน PDF ทุกฉบับ?')) return;
   appData.user.logo='';
   document.getElementById('logo-preview').innerHTML='<span class="logo-placeholder">🏢</span>';
   document.getElementById('logo-file').value='';
   saveStore();
+  if(prev) showUndoToast('ลบโลโก้บริษัท', ()=>{ appData.user.logo=prev; renderMenu1Fields(); saveStore(); });
 }
 // คืน false เมื่อรหัสผ่าน 2 ช่องไม่ตรงกัน (ช่องอื่นเก็บตามปกติ ไม่เปลี่ยนรหัสผ่าน)
 function collectUserForm(){
@@ -1747,15 +1804,30 @@ function addLead(){
   teamChanged();
   g('tm-prefix').focus();
 }
-function removeLead(i){
+async function removeLead(i){
   if(!currentProject||!currentProject.team||!currentProject.team[i]) return;
-  const name=currentProject.team[i].name, items=currentProject.items||[];
+  const member=currentProject.team[i], name=member.name, items=currentProject.items||[];
   const used=items.reduce((n,m)=>n+(m.lead||[]).includes(name)+(m.subItems||[]).filter(s=>(s.lead||[]).includes(name)).length,0);
-  if(used&&!confirm(`"${name}" เป็นผู้รับผิดชอบอยู่ ${used} งาน\nลบออกจากทีม และเอาชื่อออกจากงานเหล่านั้นด้วย?`)) return;
+  const ok=await confirmDelete('ลบออกจากทีมงาน',
+    `ลบ <b>${esc(teamFullName(member))}</b> ออกจากทีมงานโครงการ?<br>`+
+    (used?`ชื่อนี้เป็นผู้รับผิดชอบอยู่ <b>${used} งาน</b> — ระบบจะเอาชื่อออกจากงานเหล่านั้นด้วย (กู้คืนได้)`:'งานที่รับผิดชอบ: 0 งาน'));
+  if(!ok) return;
+  const snapshot=cloneForUndo(member);
+  const leadBackup=items.map(m=>({mainId:m.id,lead:cloneForUndo(m.lead||[]),subs:(m.subItems||[]).map(s=>({subId:s.id,lead:cloneForUndo(s.lead||[])}))}));
   const drop=arr=>(arr||[]).filter(n=>n!==name);
   items.forEach(m=>{ m.lead=drop(m.lead); (m.subItems||[]).forEach(s=>s.lead=drop(s.lead)); });
   currentProject.team.splice(i,1);
   teamChanged();
+  showUndoToast('ลบ "'+name+'" ออกจากทีม', ()=>{
+    if(!currentProject) return;
+    currentProject.team.splice(Math.min(i,currentProject.team.length),0,cloneForUndo(snapshot));
+    leadBackup.forEach(b=>{
+      const m=(currentProject.items||[]).find(x=>x.id===b.mainId); if(!m) return;
+      m.lead=cloneForUndo(b.lead);
+      (b.subs||[]).forEach(sb=>{ const s=(m.subItems||[]).find(x=>x.id===sb.subId); if(s) s.lead=cloneForUndo(sb.lead); });
+    });
+    teamChanged();
+  });
 }
 function normalizeLeadArray(lead){
   if(!lead) return [];
@@ -1825,6 +1897,7 @@ function renderSampleList(){
       <span class="desc-text" contenteditable="true" onblur="updateSampleDesc('${m.id}',null,this.textContent)"
         onclick="event.stopPropagation()">${esc(m.description)}</span>
       <button class="add-btn" onclick="event.stopPropagation();addFromSampleMain('${m.id}')" title="เพิ่มทั้งหมดในโครงการ">➕</button>
+      <button class="del-btn" onclick="event.stopPropagation();deleteSampleMain('${m.id}')" title="ลบรายการตัวอย่างนี้">🗑</button>
       <button class="toggle-btn" onclick="toggleSampleItem('${m.id}')" title="${collapsed?'ขยาย':'ย่อ'}">${collapsed?'▶':'▼'}</button>`;
     wrap.appendChild(hdr);
 
@@ -1843,7 +1916,8 @@ function renderSampleList(){
           <span class="drag-handle">⠿</span>
           <span class="desc-text" contenteditable="true" onblur="updateSampleDesc('${m.id}','${s.id}',this.textContent)"
             onclick="event.stopPropagation()">${esc(s.description)}</span>
-          <button class="add-btn" onclick="event.stopPropagation();addFromSampleSub('${m.id}','${s.id}')" title="เพิ่มในโครงการ">➕</button>`;
+          <button class="add-btn" onclick="event.stopPropagation();addFromSampleSub('${m.id}','${s.id}')" title="เพิ่มในโครงการ">➕</button>
+          <button class="del-btn" onclick="event.stopPropagation();deleteSampleSub('${m.id}','${s.id}')" title="ลบรายการย่อยตัวอย่างนี้">🗑</button>`;
         subWrap.appendChild(sEl);
       });
       wrap.appendChild(subWrap);
@@ -1885,6 +1959,42 @@ function updateSampleDesc(mainId,subId,val){
   if(subId){ const s=m.subItems.find(x=>x.id===subId); if(s) s.description=val.trim(); }
   else { m.description=val.trim(); }
   saveSampleStore();
+}
+
+/* ลบรายการตัวอย่าง (ลุงพีสั่ง 11 ธ.ค. 2569 · มีปุ่มลบ + ยืนยัน + กู้คืน) */
+async function deleteSampleMain(mainId){
+  const idx=sampleItems.findIndex(x=>x.id===mainId);
+  if(idx<0) return;
+  const m=sampleItems[idx];
+  const ok=await confirmDelete('ลบรายการตัวอย่าง',
+    `ลบหัวข้อตัวอย่าง <b>${esc(m.description||'(ไม่มีชื่อ)')}</b><br>พร้อมรายการย่อย <b>${(m.subItems||[]).length} รายการ</b>?<br>`+
+    `<span style="color:var(--text-m)">เฉพาะรายการตัวอย่าง — รายการงานในโครงการไม่ถูกแตะ</span>`);
+  if(!ok) return;
+  const snapshot=cloneForUndo(m);
+  sampleItems.splice(idx,1);
+  saveSampleStore(); renderSampleList();
+  showUndoToast('ลบตัวอย่าง "'+(m.description||'หัวข้อตัวอย่าง')+'"', ()=>{
+    sampleItems.splice(Math.min(idx,sampleItems.length),0,cloneForUndo(snapshot));
+    saveSampleStore(); renderSampleList();
+  });
+}
+async function deleteSampleSub(mainId,subId){
+  const m=sampleItems.find(x=>x.id===mainId);
+  if(!m) return;
+  const si=(m.subItems||[]).findIndex(s=>s.id===subId);
+  if(si<0) return;
+  const s=m.subItems[si];
+  const ok=await confirmDelete('ลบรายการย่อยตัวอย่าง',
+    `ลบ <b>${esc(s.description||'(ไม่มีชื่อ)')}</b><br>ภายใต้ตัวอย่าง <b>${esc(m.description||'(ไม่มีชื่อ)')}</b>?`);
+  if(!ok) return;
+  const snapshot=cloneForUndo(s);
+  m.subItems.splice(si,1);
+  saveSampleStore(); renderSampleList();
+  showUndoToast('ลบตัวอย่างย่อย "'+(s.description||'รายการย่อย')+'"', ()=>{
+    const mm=sampleItems.find(x=>x.id===mainId); if(!mm) return;
+    mm.subItems.splice(Math.min(si,mm.subItems.length),0,cloneForUndo(snapshot));
+    saveSampleStore(); renderSampleList();
+  });
 }
 
 /* Add from sample to task table (click) */
@@ -1951,8 +2061,10 @@ async function exportSampleJSON(){
 function importSampleJSON(inp){
   const f=inp.files[0]; if(!f) return;
   const r=new FileReader();
-  r.onload=e=>{
+  r.onload=async e=>{
     try{
+      if(sampleItems.length&&!await confirmDelete('นำเข้ารายการตัวอย่าง',
+        `นำเข้าไฟล์นี้จะ<b>แทนที่รายการตัวอย่างเดิม ${sampleItems.length} หัวข้อ</b>ทั้งหมด?`)) { inp.value=''; return; }
       let data=JSON.parse(e.target.result);
       // Accept any format: array of items with description field
       if(!Array.isArray(data)) data=[data];
@@ -1982,8 +2094,10 @@ function importSampleJSON(inp){
 function importSampleCSV(inp){
   const f=inp.files[0]; if(!f) return;
   const r=new FileReader();
-  r.onload=e=>{
+  r.onload=async e=>{
     try{
+      if(sampleItems.length&&!await confirmDelete('นำเข้ารายการตัวอย่าง',
+        `นำเข้าไฟล์นี้จะ<b>แทนที่รายการตัวอย่างเดิม ${sampleItems.length} หัวข้อ</b>ทั้งหมด?`)) { inp.value=''; return; }
       let text=e.target.result.replace(/^﻿/,'');
       const lines=text.split(/\r?\n/).filter(l=>l.trim());
       if(lines.length<2){ toast('❌ ไฟล์ CSV ว่างเปล่า'); return; }
@@ -2313,18 +2427,42 @@ function addSubItem(mainId){
   renumberItems();
   renderTaskTable();
 }
-function deleteMainItem(mainId){
-  if(!confirm('ลบหัวข้อหลักนี้และหัวข้อย่อยทั้งหมด?')) return;
-  currentProject.items=currentProject.items.filter(m=>m.id!==mainId);
+async function deleteMainItem(mainId){
+  const idx=currentProject.items.findIndex(m=>m.id===mainId);
+  if(idx<0) return;
+  const m=currentProject.items[idx];
+  const ok=await confirmDelete('ลบหัวข้อหลัก',
+    `ลบหัวข้อ <b>${esc(m.itemNo||'')} ${esc(m.description||'(ไม่มีชื่อ)')}</b><br>`+
+    `พร้อมรายการย่อยทั้งหมด <b>${(m.subItems||[]).length} รายการ</b>?`);
+  if(!ok) return;
+  const snapshot=cloneForUndo(m);
+  currentProject.items.splice(idx,1);
   renumberItems();
-  renderTaskTable();
+  renderTaskTable(); saveStore();
+  showUndoToast('ลบ "'+(m.description||m.itemNo||'หัวข้อหลัก')+'"', ()=>{
+    if(!currentProject) return;
+    currentProject.items.splice(Math.min(idx,currentProject.items.length),0,cloneForUndo(snapshot));
+    renumberItems(); renderTaskTable(); saveStore();
+  });
 }
-function deleteSubItem(mainId,subId){
+async function deleteSubItem(mainId,subId){
   const m=currentProject.items.find(x=>x.id===mainId);
   if(!m) return;
-  m.subItems=m.subItems.filter(s=>s.id!==subId);
+  const si=(m.subItems||[]).findIndex(s=>s.id===subId);
+  if(si<0) return;
+  const s=m.subItems[si];
+  const ok=await confirmDelete('ลบรายการย่อย',
+    `ลบ <b>${esc(s.itemNo||'')} ${esc(s.description||'(ไม่มีชื่อ)')}</b><br>ภายใต้หัวข้อ <b>${esc(m.description||'(ไม่มีชื่อ)')}</b>?`);
+  if(!ok) return;
+  const snapshot=cloneForUndo(s);
+  m.subItems.splice(si,1);
   renumberItems();
-  renderTaskTable();
+  renderTaskTable(); saveStore();
+  showUndoToast('ลบ "'+(s.description||s.itemNo||'รายการย่อย')+'"', ()=>{
+    const mm=currentProject.items.find(x=>x.id===mainId); if(!mm) return;
+    mm.subItems.splice(Math.min(si,mm.subItems.length),0,cloneForUndo(snapshot));
+    renumberItems(); renderTaskTable(); saveStore();
+  });
 }
 function moveToSampleFromTask(mainId){
   const m=currentProject.items.find(x=>x.id===mainId);
@@ -3746,13 +3884,27 @@ function addCustomActivity(wid,dateISO){
   document.querySelectorAll('.day-btns .day-btn').forEach(b=>{ if(b.title===thaiDate(dateISO)) b.classList.add('active'); });
 }
 
-function deleteActivity(wid,dateISO,actId){
+async function deleteActivity(wid,dateISO,actId){
   const p=currentProject;
   const week=p&&p.weeklyReports.find(w=>w.id===wid);
   const dr=week&&week.dailyReports.find(d=>d.date===dateISO);
   if(!dr) return;
-  dr.activities=dr.activities.filter(a=>a.id!==actId);
-  renderDailyReport(wid,dateISO,null);
+  const ai=(dr.activities||[]).findIndex(a=>a.id===actId);
+  if(ai<0) return;
+  const act=dr.activities[ai];
+  const ok=await confirmDelete('ลบกิจกรรม Daily Report',
+    `ลบกิจกรรม <b>${esc(act.taskDesc||'(ไม่มีชื่อ)')}</b> ของวันที่ ${thaiDate(dateISO)}?<br>`+
+    `ผล % ที่กรอกไว้ (${esc(String(act.actualPct==null?'—':act.actualPct))}%) จะหายไปด้วย (กู้คืนได้)`);
+  if(!ok) return;
+  const snapshot=cloneForUndo(act);
+  dr.activities.splice(ai,1);
+  renderDailyReport(wid,dateISO,null); saveStore();
+  showUndoToast('ลบกิจกรรม "'+(act.taskDesc||'กิจกรรม')+'"', ()=>{
+    const w2=currentProject.weeklyReports.find(w=>w.id===wid); if(!w2) return;
+    const d2=(w2.dailyReports||[]).find(d=>d.date===dateISO); if(!d2) return;
+    d2.activities.splice(Math.min(ai,d2.activities.length),0,cloneForUndo(snapshot));
+    renderDailyReport(wid,dateISO,null); saveStore();
+  });
 }
 
 function collectDailyForm(wid,dateISO){
