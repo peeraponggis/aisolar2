@@ -98,7 +98,8 @@ function openWithDefault(p) {
    = ไม่มีแถบที่อยู่/แถบแท็บ/บุ๊กมาร์กของเบราว์เซอร์ เบื้องหลังยังเป็นเอนจินเบราว์เซอร์
    ถ้าไม่พบ Edge/Chrome จึงถอยไปเปิดแท็บเบราว์เซอร์ปกติ */
 function openAppWindow(url) {
-  const appUrl = url + '?app=1';
+  const openPath = process.env.PEE_OPEN_PATH || '';
+  const appUrl = url + '?app=1' + (openPath ? '&path=' + encodeURIComponent(openPath) : '');
   const base = process.env.LOCALAPPDATA || os.tmpdir();
   const candidates = [
     { exe: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'), profile: 'edge-profile' },
@@ -261,7 +262,7 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.3.1', home, quick, drives };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -287,6 +288,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(await fsp.readFile(file));
     }
     if (req.method === 'GET' && route === '/api/roots') return sendJson(res, 200, await roots());
+    if (req.method === 'GET' && route === '/api/stat') {
+      const p = path.resolve(u.searchParams.get('path') || '');
+      const st = await fsp.stat(p).catch(() => null);
+      if (!st) return sendJson(res, 200, { exists: false, path: p });
+      return sendJson(res, 200, { exists: true, dir: st.isDirectory(), name: path.basename(p), parent: path.dirname(p), path: p });
+    }
     if (req.method === 'GET' && route === '/api/list') {
       const p = u.searchParams.get('path') || '';
       if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });

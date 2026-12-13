@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.3.0 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.3.1 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -60,9 +60,20 @@ try{
   .tnode .tw{width:14px;text-align:center;color:#555;font-size:10px;flex:none}
   .tchildren{margin-left:16px;border-left:1px dotted #c3cfdd;padding-left:2px}
   /* ── panes ── */
-  .panes{display:grid;grid-template-columns:1.25fr 1fr;min-width:0;min-height:0}
+  :root{--split:56%}
+  .panes{display:grid;grid-template-columns:var(--split) 7px 1fr;min-width:0;min-height:0}
   .pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
-  .pane.left{border-right:2px solid #9db3c9}
+  /* เส้นคั่นกลางบาน: ลากเลื่อนสัดส่วนซ้าย/ขวาได้อิสระ */
+  .splitter{background:#c9d3e0;cursor:col-resize;position:relative;z-index:5;touch-action:none}
+  .splitter:hover,.splitter.drag{background:#2b7cd3}
+  .splitter::after{content:"⋮⋮";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;letter-spacing:-2px;color:#5b6b7d;pointer-events:none}
+  .splitter:hover::after,.splitter.drag::after{color:#fff}
+  /* บานที่กำลังใช้อยู่: สีทึบเข้มชัดกว่าบานที่ไม่ได้ใช้ (จางลงเล็กน้อย) */
+  .pane{filter:saturate(.68);opacity:.94}
+  .pane.active{filter:none;opacity:1;box-shadow:inset 0 0 0 2px #2b7cd3}
+  .pane.active .panehead{background:linear-gradient(#2b7cd3,#1f6fc0);color:#fff;border-bottom-color:#1f6fc0}
+  .pane.active .panehead .pico{color:#fff}
+  .pane.active .tabsbar{background:#dbeafe;border-bottom-color:#2b7cd3;box-shadow:inset 0 -2px 0 #2b7cd3}
   .panehead{display:flex;align-items:center;gap:5px;background:linear-gradient(#fdfdfd,#e9eef5);border-bottom:1px solid #c9d3e0;padding:3px 6px;font-weight:600;white-space:nowrap;overflow:hidden;flex:none}
   .panehead .pico{color:#7a3cff}
   .panehead .title{overflow:hidden;text-overflow:ellipsis}
@@ -198,6 +209,12 @@ try{
   .tnode:hover{background:var(--hov)} .tnode.on{background:var(--sel)}
   .pane{background:var(--panel);color:var(--tx)} .pane.left{border-right-color:var(--accent)}
   .panehead{background:linear-gradient(var(--head1),var(--head2));border-bottom-color:var(--bd);color:var(--tx)}
+  .pane.active{box-shadow:inset 0 0 0 2px var(--accent)}
+  .pane.active .panehead{background:linear-gradient(var(--accent),var(--accent2));color:#fff;border-bottom-color:var(--accent2)}
+  .pane.active .panehead .pico{color:#fff}
+  .pane.active .tabsbar{background:var(--sel);border-bottom-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+  .splitter{background:var(--bd)} .splitter:hover,.splitter.drag{background:var(--accent)}
+  .pane.left{border-right-color:transparent}
   .pbar{background:var(--tree);border-bottom-color:var(--bd)}
   .pbar button{color:var(--tx)} .pbar button:hover{background:var(--hov);border-color:var(--accent)}
   .pbar .mode{color:var(--muted)}
@@ -247,14 +264,14 @@ try{
   html.app-mode .badge{display:none}
   html.app-mode #installBtn{display:none!important}
   .tnode .tw{width:16px;color:var(--muted);font-size:10px}
-  @media (max-width:980px){ .body{grid-template-columns:168px 1fr} .panes{grid-template-columns:1fr} .pane.right{display:none} .sidepane{display:none!important} .addr .sel{width:170px} }
+  @media (max-width:980px){ .body{grid-template-columns:168px 1fr} .panes{grid-template-columns:1fr} .pane.right,.splitter{display:none} .sidepane{display:none!important} .addr .sel{width:170px} }
 </style>
 </head>
 <body>
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.3.0 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.3.1 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -263,7 +280,7 @@ try{
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.3.0</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.3.1</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -339,6 +356,8 @@ try{
       </div>
     </section>
 
+    <div class="splitter" id="splitter" title="ลากเพื่อปรับสัดส่วนบานซ้าย / ขวา" role="separator" aria-orientation="vertical" aria-label="เส้นคั่นปรับสัดส่วนบาน"></div>
+
     <!-- ═══ บานขวา ═══ -->
     <section class="pane right" id="paneR" aria-label="บานขวา F">
       <div class="panehead"><span class="pico">📁</span><span>«</span><span class="title" id="titleR">F:\…\NEW Project\01-ProInventive\00-Consumer\02-oK\DTC บ.เอส พี เอ็ม อาหารสัตว์จำกัด</span></div>
@@ -361,7 +380,7 @@ try{
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.3.0 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.3.1 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -372,7 +391,7 @@ try{
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.3.0 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.3.1 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -735,7 +754,7 @@ function renderTabs(side){
     `<button class="tabnew" onclick="newTab('${side}')" title="เปิดแท็บใหม่ในบาน${side==='L'?'ซ้าย':'ขวา'}">＋</button>`;
   bar.querySelectorAll('.tab').forEach(el=>{
     const i=+el.dataset.i;
-    const act=()=>{activePane=side;panes[side].active=i;render(side);syncHeader(side);if(REAL)syncTreeTo(activeTab(side).path);};
+    const act=()=>{activePane=side;markActivePane();panes[side].active=i;render(side);syncHeader(side);if(REAL)syncTreeTo(activeTab(side).path);};
     el.addEventListener('click',e=>{if(!e.target.dataset.close)act();});
     el.addEventListener('keydown',e=>{if(e.key==='Enter')act();});
   });
@@ -782,7 +801,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.3.0 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.3.1 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -861,6 +880,7 @@ function selectItem(side,item){
   if(el)el.classList.add('sel');
   document.getElementById('stSel').textContent=`file: ${fmt(item.size)}${item.size?' b;':''} Modified ${item.mod} · ${item.name}  (บาน${side==='L'?'ซ้าย':'ขวา'} · แท็บ ${activeTab(side).title})`;
   document.getElementById('stReady').textContent='Selected';
+  markActivePane();
   renderSidePane(side);
 }
 function refreshSelUI(side){
@@ -1224,7 +1244,7 @@ function doNewFolder(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.3.0',created:'13/12/2569',updated:'13/12/2569'};
+const APP={name:'PeeXlorer',version:'1.3.1',created:'13/12/2569',updated:'13/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -1310,11 +1330,47 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('.menu')&&!e.target.closest('.pbar button')&&!e.target.closest('#ribbonViews')&&!e.target.closest('#themeBtn')&&!e.target.closest('.rbtn'))closeMenus();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();closeModal();}});
+/* บานที่กำลังใช้อยู่: แถบสีทึบเข้มกว่าอีกบาน (สลับตามบานที่โฟกัส/คลิก/สลับแท็บ) */
+function markActivePane(){
+  document.querySelectorAll('.pane').forEach(el=>el.classList.toggle('active',el.id===('pane'+activePane)));
+}
 ['L','R'].forEach(s=>document.getElementById('pane'+s).addEventListener('focusin',()=>{
   activePane=s;
+  markActivePane();
   document.getElementById('stCount').textContent=sortedItems(s).length+' item(s) — บาน'+(s==='L'?'ซ้าย':'ขวา');
   renderCrumb();
 }));
+/* เส้นคั่นกลางบาน: เมาส์ลากปรับสัดส่วนซ้าย/ขวาได้อย่างอิสระ (จำค่าไว้ในเครื่อง · ดับเบิลคลิกคืน 56/44) */
+(function initSplitter(){
+  const sp=document.getElementById('splitter'); if(!sp)return;
+  try{const saved=localStorage.getItem('PeeXlorer-split'); if(saved)document.documentElement.style.setProperty('--split',saved);}catch(e){}
+  sp.addEventListener('pointerdown',e=>{
+    e.preventDefault(); activePane=activePane; sp.classList.add('drag');
+    try{sp.setPointerCapture(e.pointerId);}catch(err){}
+    const box=sp.parentElement.getBoundingClientRect();
+    const startX=e.clientX;
+    const startPct=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--split'))||56;
+    const move=ev=>{
+      const pct=Math.max(18,Math.min(82,startPct+(ev.clientX-startX)/box.width*100));
+      document.documentElement.style.setProperty('--split',pct.toFixed(2)+'%');
+    };
+    const up=()=>{
+      sp.classList.remove('drag');
+      sp.removeEventListener('pointermove',move);
+      sp.removeEventListener('pointerup',up);
+      sp.removeEventListener('pointercancel',up);
+      try{localStorage.setItem('PeeXlorer-split',getComputedStyle(document.documentElement).getPropertyValue('--split').trim());}catch(err){}
+    };
+    sp.addEventListener('pointermove',move);
+    sp.addEventListener('pointerup',up);
+    sp.addEventListener('pointercancel',up);
+  });
+  sp.addEventListener('dblclick',()=>{
+    document.documentElement.style.setProperty('--split','56%');
+    try{localStorage.setItem('PeeXlorer-split','56%');}catch(e){}
+    demo('↔ ปรับสัดส่วนบานกลับเป็น 56/44 แล้ว');
+  });
+})();
 /* คลิกขวาพื้นที่ว่างในบาน = เมนูโฟลเดอร์ (New folder/Paste/Refresh/Select all) */
 ['L','R'].forEach(s=>{
   document.getElementById('scroll'+s).addEventListener('contextmenu',e=>{
@@ -1539,25 +1595,49 @@ async function initReal(){
     const videos=(data.quick.find(q=>q.name==='Videos')||{}).path||data.home;
     const driveF=data.drives.find(d=>d.name==='F:\\');
     const rightPath=driveF?driveF.path:((data.quick.find(q=>q.name==='Documents')||{}).path||data.home);
-    panes.L.tabs=[makePathTab(videos)]; panes.L.active=0; panes.L.selected=null;
-    panes.R.tabs=[makePathTab(rightPath)]; panes.R.active=0; panes.R.selected=null;
+    /* เปิดด้วย PeeXlorer ไปที่ที่อยู่ไฟล์โดยตรง (?path=...&side=L|R): โฟลเดอร์=เปิดโฟลเดอร์นั้น ไฟล์=โฟลเดอร์แม่+เลือกไฟล์ */
+    let initPath=null, pendingSelect=null, pendingSide='L';
+    try{
+      const q=new URLSearchParams(location.search);
+      const openPath=q.get('path')||q.get('loc')||'';
+      if(openPath){
+        const st=await apiGet('/api/stat?path='+encodeURIComponent(openPath));
+        if(st.exists&&st.dir)initPath=st.path;
+        else if(st.exists){initPath=st.parent;pendingSelect=st.name;}
+        if((q.get('side')||'').toUpperCase()==='R')pendingSide='R';
+      }
+    }catch(e){}
+    const leftInit=pendingSide==='L'&&initPath?initPath:videos;
+    const rightInit=pendingSide==='R'&&initPath?initPath:rightPath;
+    panes.L.tabs=[makePathTab(leftInit)]; panes.L.active=0; panes.L.selected=null;
+    panes.R.tabs=[makePathTab(rightInit)]; panes.R.active=0; panes.R.selected=null;
     buildRealTree(data);
     const badge=document.querySelector('.badge');
     if(badge)badge.textContent='● โหมดใช้งานจริง — เซิร์ฟเวอร์ท้องถิ่น '+location.host+' (เครื่องนี้เท่านั้น) · ปิดหน้าต่างเซิร์ฟเวอร์เพื่อหยุด';
-    document.getElementById('pathInput').value=videos;
-    pushHist('L',videos); pushHist('R',rightPath);
+    document.getElementById('pathInput').value=leftInit;
+    pushHist('L',leftInit); pushHist('R',rightInit);
     await loadTab('L',activeTab('L'));
     await loadTab('R',activeTab('R'));
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
-    if(APPMODE)document.title='PeeXlorer v1.3.0';
-    demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ Videos บานขวาเริ่มที่ '+rightPath);
+    activePane=pendingSide; markActivePane(); renderCrumb();
+    if(pendingSelect){
+      const it=activeTab(pendingSide).items.find(x=>x.name===pendingSelect);
+      if(it){
+        selectItem(pendingSide,it);
+        const el=[...document.getElementById('scroll'+pendingSide).querySelectorAll('.item')].find(x=>x.dataset.name===it.name);
+        if(el)el.scrollIntoView({block:'center'});
+        demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
+      }
+    }
+    if(APPMODE)document.title='PeeXlorer v1.3.1';
+    if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
     demo('⚠️ เชื่อมเซิร์ฟเวอร์ท้องถิ่นไม่ได้ ('+e.message+') — เปิดด้วย PeeXlorer.bat / Desktop shortcut "PeeXlorer" ครับ (ตอนนี้แสดงโหมดตัวอย่าง)');
   }
 }
 if(REAL){ initReal(); }
-else { render('L'); render('R'); syncHeader('L'); syncHeader('R'); }
+else { render('L'); render('R'); syncHeader('L'); syncHeader('R'); markActivePane(); }
 </script>
 </body>
 </html>

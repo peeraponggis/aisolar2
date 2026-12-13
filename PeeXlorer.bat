@@ -11,6 +11,7 @@ echo.
 pause
 exit /b 1
 :run
+set "PEE_OPEN_PATH=%~1"
 node "%~dp0PeeXlorer-server.js"
 echo.
 echo PeeXlorer server stopped.
