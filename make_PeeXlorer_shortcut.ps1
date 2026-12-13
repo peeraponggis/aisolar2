@@ -16,7 +16,7 @@ $shell = New-Object -ComObject WScript.Shell
 $sc = $shell.CreateShortcut($lnkPath)
 $sc.TargetPath       = $bat
 $sc.WorkingDirectory = $dir
-$sc.Description      = 'PeeXlorer v1.2.0 - file manager (standalone app window, local server)'
+$sc.Description      = 'PeeXlorer v1.3.0 - file manager (standalone app window, local server)'
 if (Test-Path $ico) { $sc.IconLocation = "$ico,0" }
 $sc.Save()
 

@@ -121,6 +121,89 @@ function openAppWindow(url) {
   console.log('Edge/Chrome not found - opened in normal browser tab instead.');
 }
 
+const crypto = require('node:crypto');
+const IMG_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'tif', 'tiff', 'heic', 'ico']);
+const VID_EXT = new Set(['mp4', 'mkv', 'mov', 'avi', 'webm', 'm4v', 'wmv', 'flv', 'mpg', 'mpeg', '3gp']);
+const THUMB_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'PeeXlorer', 'thumbs');
+async function hasSubdir(dir) {
+  try {
+    const dh = await fsp.opendir(dir);
+    for await (const e of dh) {
+      if (e.isDirectory()) return true; // break ออกจาก iterator = ปิด handle ให้เองอย่างปลอดภัย
+    }
+  } catch { return false; }
+  return false;
+}
+async function listSubdirs(dirPath) {
+  const dir = path.resolve(dirPath);
+  const st = await fsp.stat(dir).catch(() => null);
+  if (!st || !st.isDirectory()) throw new Error('ไม่พบโฟลเดอร์: ' + dir);
+  const names = await fsp.readdir(dir);
+  const out = [];
+  for (const name of names) {
+    const full = path.join(dir, name);
+    let s = null;
+    try { s = await fsp.stat(full); } catch { continue; }
+    if (!s.isDirectory()) continue;
+    out.push({ name, path: full, hasKids: await hasSubdir(full) });
+  }
+  out.sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  return { path: dir, items: out };
+}
+function thumbPathFor(file, st) {
+  const key = crypto.createHash('sha1').update(norm(file) + '|' + st.size + '|' + Math.round(st.mtimeMs)).digest('hex');
+  return path.join(THUMB_DIR, key + '.jpg');
+}
+function runFfmpegThumb(file, isVideo, outTmp) {
+  return new Promise((resolve, reject) => {
+    const vf = 'scale=320:320:force_original_aspect_ratio=decrease';
+    const args = isVideo
+      ? ['-ss', '1', '-i', file, '-frames:v', '1', '-vf', vf, '-y', outTmp]
+      : ['-i', file, '-frames:v', '1', '-vf', vf, '-y', outTmp];
+    const ch = spawn(process.env.FFMPEG_PATH || 'ffmpeg', args, { windowsHide: true });
+    let err = '';
+    const timer = setTimeout(() => { ch.kill('SIGKILL'); reject(new Error('ทำรูปย่อหมดเวลา')); }, 20000);
+    ch.stderr.on('data', d => { err += d; if (err.length > 2000) err = err.slice(-2000); });
+    ch.on('error', e => { clearTimeout(timer); reject(e); });
+    ch.on('close', code => {
+      clearTimeout(timer);
+      if (code === 0) resolve(); else reject(new Error('ffmpeg ทำรูปย่อไม่สำเร็จ (exit ' + code + ')'));
+    });
+  });
+}
+async function getThumb(file) {
+  const ext = path.extname(file).replace(/^\./, '').toLowerCase();
+  const isImg = IMG_EXT.has(ext), isVid = VID_EXT.has(ext);
+  if (!isImg && !isVid) { const e = new Error('ไฟล์นี้ไม่มีรูปย่อ'); e.status = 415; throw e; }
+  const st = await fsp.stat(file).catch(() => null);
+  if (!st || !st.isFile()) { const e = new Error('ไม่พบไฟล์: ' + file); e.status = 404; throw e; }
+  await fsp.mkdir(THUMB_DIR, { recursive: true });
+  const final = thumbPathFor(file, st);
+  if (await exists(final)) return final;
+  const tmp = final.replace(/\.jpg$/, '.tmp-' + process.pid + '.jpg');
+  try {
+    await runFfmpegThumb(file, isVid, tmp);
+    await fsp.rename(tmp, final);
+  } catch (e) {
+    await fsp.rm(tmp, { force: true }).catch(() => {});
+    if (!isVid) throw e;
+    // วิดีโอสั้น/ไม่มีเฟรมที่วินาที 1: ลองเฟรมแรกแทน
+    const tmp2 = final.replace(/\.jpg$/, '.tmp2-' + process.pid + '.jpg');
+    try {
+      await new Promise((resolve, reject) => {
+        const ch = spawn(process.env.FFMPEG_PATH || 'ffmpeg', ['-i', file, '-frames:v', '1', '-vf', 'scale=320:320:force_original_aspect_ratio=decrease', '-y', tmp2], { windowsHide: true });
+        const t = setTimeout(() => { ch.kill('SIGKILL'); reject(new Error('timeout')); }, 20000);
+        ch.on('error', e2 => { clearTimeout(t); reject(e2); });
+        ch.on('close', c => { clearTimeout(t); c === 0 ? resolve() : reject(new Error('ffmpeg exit ' + c)); });
+      });
+      await fsp.rename(tmp2, final);
+    } catch (e2) {
+      await fsp.rm(tmp2, { force: true }).catch(() => {});
+      throw e;
+    }
+  }
+  return final;
+}
 async function listDir(dirPath) {
   const dir = path.resolve(dirPath);
   const st = await fsp.stat(dir).catch(() => null);
@@ -208,6 +291,22 @@ const server = http.createServer(async (req, res) => {
       const p = u.searchParams.get('path') || '';
       if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
       return sendJson(res, 200, await listDir(p));
+    }
+    if (req.method === 'GET' && route === '/api/subdirs') {
+      const p = u.searchParams.get('path') || '';
+      if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
+      return sendJson(res, 200, await listSubdirs(p));
+    }
+    if (req.method === 'GET' && route === '/api/thumb') {
+      const p = u.searchParams.get('path') || '';
+      if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
+      try {
+        const thumb = await getThumb(path.resolve(p));
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400, immutable' });
+        return res.end(await fsp.readFile(thumb));
+      } catch (e) {
+        return sendJson(res, e.status || 500, { error: String(e && e.message || e) });
+      }
     }
     if (req.method === 'POST') {
       const b = await readBody(req);
