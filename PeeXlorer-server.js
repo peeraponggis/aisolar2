@@ -90,6 +90,21 @@ function recycle(p) {
     ch.on('close', code => code === 0 ? resolve() : reject(new Error('ส่งลงถังรีไซเคิลไม่สำเร็จ: ' + err.slice(0, 300))));
   });
 }
+function runPs(envObj, script) {
+  return new Promise((resolve, reject) => {
+    const ch = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
+      { env: { ...process.env, ...envObj }, windowsHide: true });
+    let err = '';
+    ch.stderr.on('data', d => err += d);
+    ch.on('error', reject);
+    ch.on('close', code => code === 0 ? resolve() : reject(new Error('PowerShell ขัดข้อง (exit ' + code + '): ' + err.slice(0, 300))));
+  });
+}
+function spawnDetached(exe, args, opts) {
+  const ch = spawn(exe, args, { detached: true, stdio: 'ignore', ...opts });
+  ch.unref();
+  return ch;
+}
 function openWithDefault(p) {
   const ch = spawn('cmd.exe', ['/c', 'start', '', p], { detached: true, stdio: 'ignore' });
   ch.unref();
@@ -97,9 +112,14 @@ function openWithDefault(p) {
 /* เปิดหน้าต่างแบบ "โปรแกรมเดี่ยว" ผ่านโหมด App ของ Edge/Chrome (--app=)
    = ไม่มีแถบที่อยู่/แถบแท็บ/บุ๊กมาร์กของเบราว์เซอร์ เบื้องหลังยังเป็นเอนจินเบราว์เซอร์
    ถ้าไม่พบ Edge/Chrome จึงถอยไปเปิดแท็บเบราว์เซอร์ปกติ */
-function openAppWindow(url) {
-  const openPath = process.env.PEE_OPEN_PATH || '';
-  const appUrl = url + '?app=1' + (openPath ? '&path=' + encodeURIComponent(openPath) : '');
+function findWinrar() {
+  const cands = [
+    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'WinRAR', 'WinRAR.exe'),
+    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'WinRAR', 'WinRAR.exe'),
+  ];
+  return cands.find(c => fs.existsSync(c)) || null;
+}
+function findBrowser() {
   const base = process.env.LOCALAPPDATA || os.tmpdir();
   const candidates = [
     { exe: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'), profile: 'edge-profile' },
@@ -107,15 +127,19 @@ function openAppWindow(url) {
     { exe: path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'), profile: 'chrome-profile' },
     { exe: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'), profile: 'chrome-profile' },
   ];
-  for (const c of candidates) {
-    if (fs.existsSync(c.exe)) {
-      const profile = path.join(base, 'PeeXlorer', c.profile);
-      try { fs.mkdirSync(profile, { recursive: true }); } catch {}
-      const ch = spawn(c.exe, [`--app=${appUrl}`, '--window-size=1320,840', `--user-data-dir=${profile}`], { detached: true, stdio: 'ignore' });
-      ch.unref();
-      console.log('Opened as app window with: ' + c.exe);
-      return;
-    }
+  for (const c of candidates) if (fs.existsSync(c.exe)) return { ...c, profileDir: path.join(base, 'PeeXlorer', c.profile) };
+  return null;
+}
+function openAppWindow(url, openPathOverride, side) {
+  const openPath = openPathOverride || process.env.PEE_OPEN_PATH || '';
+  const appUrl = url + '?app=1' + (openPath ? '&path=' + encodeURIComponent(openPath) : '') + (side ? '&side=' + encodeURIComponent(side) : '');
+  const c = findBrowser();
+  if (c) {
+    try { fs.mkdirSync(c.profileDir, { recursive: true }); } catch {}
+    const ch = spawn(c.exe, [`--app=${appUrl}`, '--window-size=1320,840', `--user-data-dir=${c.profileDir}`], { detached: true, stdio: 'ignore' });
+    ch.unref();
+    console.log('Opened as app window with: ' + c.exe);
+    return;
   }
   const ch = spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
   ch.unref();
@@ -234,9 +258,10 @@ async function listDir(dirPath) {
 
 async function roots() {
   const home = os.homedir();
+  // โฟลเดอร์หลักของ Windows Explorer ในเครื่องนี้ (เรียง+ไอคอนตามภาพที่ลุงพีส่ง)
   const quickDefs = [
-    ['Desktop', '🖥️'], ['Downloads', '⬇️'], ['Documents', '📄'], ['Pictures', '🌄'],
-    ['Music', '🎵'], ['Videos', '🎬'],
+    ['Desktop', '🖥️'], ['Documents', '📄'], ['Pictures', '🖼️'],
+    ['Music', '🎵'], ['Videos', '🎬'], ['Downloads', '⬇️'],
   ];
   const quick = [];
   for (const [name, icon] of quickDefs) {
@@ -292,7 +317,11 @@ const server = http.createServer(async (req, res) => {
       const p = path.resolve(u.searchParams.get('path') || '');
       const st = await fsp.stat(p).catch(() => null);
       if (!st) return sendJson(res, 200, { exists: false, path: p });
-      return sendJson(res, 200, { exists: true, dir: st.isDirectory(), name: path.basename(p), parent: path.dirname(p), path: p });
+      return sendJson(res, 200, {
+        exists: true, dir: st.isDirectory(), name: path.basename(p), parent: path.dirname(p), path: p,
+        size: st.isDirectory() ? null : st.size, mtime: st.mtimeMs, atime: st.atimeMs, birthtime: st.birthtimeMs,
+        ext: path.extname(p).replace(/^\./, '').toLowerCase(), winrar: findWinrar(),
+      });
     }
     if (req.method === 'GET' && route === '/api/list') {
       const p = u.searchParams.get('path') || '';
@@ -359,6 +388,79 @@ const server = http.createServer(async (req, res) => {
         const p = path.resolve(String(b.path || ''));
         if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
         openWithDefault(p);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/open-app') {
+        const p = path.resolve(String(b.path || ''));
+        if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        openAppWindow(`http://${HOST}:${port}/`, p, String(b.side || 'L').toUpperCase() === 'R' ? 'R' : 'L');
+        return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/pin-start') {
+        const p = path.resolve(String(b.path || ''));
+        if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        const script = [
+          "$programs = [Environment]::GetFolderPath('Programs')",
+          "$destDir = Join-Path $programs 'PeeXlorer'",
+          "New-Item -ItemType Directory -Force $destDir | Out-Null",
+          "$name = (Split-Path $env:PEE_TARGET -Leaf) -replace '[\\\\/:*?\"<>|]', '_'",
+          "$lnk = Join-Path $destDir ($name + '.lnk')",
+          "$sh = New-Object -ComObject WScript.Shell",
+          "$s = $sh.CreateShortcut($lnk)",
+          "$s.TargetPath = 'powershell.exe'",
+          "$s.Arguments = '-ExecutionPolicy Bypass -File \"' + $env:PEE_HELPER + '\" -Path \"' + $env:PEE_TARGET + '\"'",
+          "$s.WorkingDirectory = $env:PEE_DIR",
+          "if (Test-Path $env:PEE_ICO) { $s.IconLocation = $env:PEE_ICO + ',0' }",
+          "$s.Description = 'PeeXlorer - open location'",
+          "$s.Save()",
+        ].join('\n');
+        await runPs({ PEE_TARGET: p, PEE_HELPER: path.join(DIR, 'open-with-peexlorer.ps1'), PEE_DIR: DIR, PEE_ICO: ICO }, script);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/open-terminal') {
+        const p = path.resolve(String(b.path || ''));
+        const st = await fsp.stat(p).catch(() => null);
+        if (!st) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        const dir = st.isDirectory() ? p : path.dirname(p);
+        const wt = path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'WindowsApps', 'wt.exe');
+        if (await exists(wt)) spawnDetached(wt, ['-d', dir]);
+        else spawnDetached('powershell.exe', [], { cwd: dir, windowsHide: false });
+        return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/compress') {
+        const paths = (Array.isArray(b.paths) ? b.paths : []).map(x => path.resolve(String(x))).filter(Boolean);
+        for (const p of paths) if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        if (!paths.length) return sendJson(res, 400, { error: 'ไม่ได้เลือกรายการ' });
+        const parent = path.dirname(paths[0]);
+        const baseName = paths.length === 1 ? path.basename(paths[0]).replace(/\.[^.]*$/, '') || 'Archive' : 'Archive';
+        const dest = uniqueDest(parent, baseName + '.zip');
+        const script = "$paths = $env:PEE_PATHS | ConvertFrom-Json; Compress-Archive -LiteralPath $paths -DestinationPath $env:PEE_DEST";
+        await runPs({ PEE_PATHS: JSON.stringify(paths), PEE_DEST: dest }, script);
+        return sendJson(res, 200, { ok: true, name: path.basename(dest), path: dest });
+      }
+      if (route === '/api/winrar') {
+        const winrarExe = findWinrar();
+        if (!winrarExe) return sendJson(res, 404, { error: 'ไม่พบโปรแกรม WinRAR ในเครื่องนี้' });
+        const paths = (Array.isArray(b.paths) ? b.paths : []).map(x => path.resolve(String(x))).filter(Boolean);
+        for (const p of paths) if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        if (!paths.length) return sendJson(res, 400, { error: 'ไม่ได้เลือกรายการ' });
+        if (String(b.action) === 'add') {
+          const rarExe = path.join(path.dirname(winrarExe), 'Rar.exe');
+          if (!(await exists(rarExe))) return sendJson(res, 404, { error: 'ไม่พบ Rar.exe (ตัวบีบอัดของ WinRAR)' });
+          const parent = path.dirname(paths[0]);
+          const baseName = paths.length === 1 ? path.basename(paths[0]).replace(/\.[^.]*$/, '') || 'Archive' : 'Archive';
+          const dest = uniqueDest(parent, baseName + '.rar');
+          const names = paths.map(p => path.basename(p));
+          await new Promise((resolve, reject) => {
+            const ch = spawn(rarExe, ['a', '-ep1', dest, ...names], { cwd: parent, windowsHide: true });
+            let err = '';
+            ch.stderr.on('data', d => err += d);
+            ch.on('error', reject);
+            ch.on('close', c => c === 0 ? resolve() : reject(new Error('WinRAR บีบอัดไม่สำเร็จ (exit ' + c + ')')));
+          });
+          return sendJson(res, 200, { ok: true, name: path.basename(dest), path: dest });
+        }
+        spawnDetached(winrarExe, paths);
         return sendJson(res, 200, { ok: true });
       }
       return sendJson(res, 404, { error: 'ไม่รู้จักเส้นทาง: ' + route });

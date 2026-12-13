@@ -1,6 +1,10 @@
 ﻿# Changelog -- Project Plan SPA
 # by Lungpee Peerapong - ProInventive
 
+## PeeXlorer — 1.4.0 -- 2569-12-13 (โดย ลุงพี)
+- เมนูคลิกขวาที่ไฟล์/โฟลเดอร์สไตล์ Windows 11 ตามรูปตัวอย่าง: แถวปุ่มบน Cut/Copy/Rename/Delete · Open (Enter) · Open in new tab · Open in new window (โฟลเดอร์เปิดหน้าต่าง PeeXlorer ใหม่ ไฟล์เปิดโปรแกรมประจำเครื่อง) · Pin to Quick access (ปักหมุดไว้ต้นไม้ซ้าย จำในเครื่อง คลิกขวาที่รายการปักหมุดเพื่อเลิกปัก) · Pin to Start (สร้างรายการใน Start Menu โฟลเดอร์ PeeXlorer เปิดด้วย PeeXlorer) · Compress to… สร้าง ZIP ที่นี่ด้วย Compress-Archive ของ Windows (และ RAR ผ่าน WinRAR ถ้ามี) · Copy as path (Ctrl+Shift+C) · Properties (Alt+Enter เปิดหน้าต่างคุณสมบัติขนาด/วันที่สร้าง-แก้ไข-เข้าถึง/ที่ตั้ง ผ่าน /api/stat) · Open in Terminal (Windows Terminal หรือ PowerShell ที่โฟลเดอร์นั้น) · WinRAR (เปิดด้วย/เพิ่มลงไฟล์เก็บถาวร .rar) · Show more options เปิดเมนูคลาสสิกเต็มชุดของ PeeXlorer (Copy to/Move to ข้ามบาน, Cut/Copy/Paste, Copy as path, Rename, Delete, Properties, Terminal) — ทุกข้อรองรับหลายรายการที่เลือกและแจ้งผล/สาเหตุบนหน้าจอเสมอ
+- ต้นไม้ซ้าย: โฟลเดอร์หลักเรียงตาม Windows Explorer ในเครื่องนี้ครบ 6 รายการ Desktop → Documents → Pictures → Music → Videos → Downloads (ไอคอนประจำโฟลเดอร์) ต่อด้วย Home และไดรฟ์กาง/ยุบโฟลเดอร์ย่อยได้เหมือนเดิม
+
 ## PeeXlorer — 1.3.1 -- 2569-12-13 (โดย ลุงพี)
 - เปิดด้วย PeeXlorer ไปที่ที่อยู่ไฟล์ได้โดยตรง: เพิ่ม ?path= (และ ?side=L|R) ใน URL + API /api/stat — เปิดโฟลเดอร์ได้โฟลเดอร์นั้น เปิดไฟล์ได้โฟลเดอร์แม่พร้อมเลือกไฟล์ให้ · PeeXlorer.bat รับ path เป็นอาร์กิวเมนต์แรกส่งต่อไปยังหน้าต่างที่เปิด · เพิ่มสคริปต์ open-with-peexlorer.ps1 (ใช้เซิร์ฟเวอร์เดิมที่รันอยู่ ไม่เปิดซ้ำ ถ้ายังไม่รันจะเปิดเซิร์ฟเวอร์+หน้าต่างให้) เป็นตัวเปิดที่อยู่ไฟล์ตัวหลักแทน explorer.exe /select ตามกฎที่บันทึกใน SKILL.md ของลุงพี (§4 ข้อ 10 + lungpee-oc-rules.md)
 - บานที่กำลังใช้อยู่เด่นชัด: แถบหัวบานของบาน active เป็นสีทึบตามธีม (ตัวอักษรขาว) และบานที่ไม่ได้ใช้สีจางลงเล็กน้อย สลับอัตโนมัติตามบานที่คลิก/โฟกัส/สลับแท็บ · เส้นคั่นกลางบานลากด้วยเมาส์ปรับสัดส่วนซ้าย/ขวาได้อย่างอิสระ (จำกัด 18–82% จำค่าไว้ในเครื่อง ดับเบิลคลิกเส้นคั่นคืนค่า 56/44)

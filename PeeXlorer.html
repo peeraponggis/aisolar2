@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.3.1 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.4.0 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -259,6 +259,14 @@ try{
   .view-content .thumbwrap{width:58px;height:44px;flex:none}
   .view-medium .card .fic,.view-large .card .fic,.view-xlarge .card .fic{line-height:1}
   .bigprev img{width:100%;height:100%;object-fit:cover;display:block}
+  /* เมนูคลิกขวาแบบ Windows 11: แถวปุ่มบน Cut/Copy/Rename/Delete + รายการป้ายลัด */
+  #ctxMenu{min-width:292px;padding:5px}
+  .ctx-top{display:grid;grid-template-columns:repeat(4,1fr);padding:5px 4px 4px;border-bottom:1px solid var(--bd);margin-bottom:4px}
+  .ctx-top button{border:0;background:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px}
+  .ctx-top button:hover{background:var(--hov)}
+  .ctx-top .ci{font-size:17px;line-height:1.2;height:21px;display:flex;align-items:center}
+  .ctx-top button.danger .ci{color:#d33}
+  .mi .sc{margin-left:auto;color:var(--muted);font-size:11.5px;padding-left:14px}
   /* โหมดหน้าต่างโปรแกรมเดี่ยว: ซ่อนหัวเรื่องจำลองในหน้า + ป้ายลอย ให้เหมือนโปรแกรมจริง */
   html.app-mode .titlebar{display:none}
   html.app-mode .badge{display:none}
@@ -271,7 +279,7 @@ try{
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.3.1 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.4.0 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -280,7 +288,7 @@ try{
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.3.1</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.4.0</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -380,7 +388,7 @@ try{
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.3.1 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.4.0 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -391,7 +399,7 @@ try{
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.3.1 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.4.0 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -801,7 +809,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.3.1 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.4.0 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -1074,46 +1082,195 @@ function showCtx(html,x,y){
   ctxMenu.style.top=Math.max(6,Math.min(y,innerHeight-ctxMenu.offsetHeight-8))+'px';
 }
 function ctxBind(handlers){
-  ctxMenu.querySelectorAll('[data-act]').forEach(el=>el.addEventListener('click',()=>{
-    const act=el.dataset.act; closeMenus2();
-    if(handlers[act])handlers[act]();
+  ctxMenu.querySelectorAll('[data-act]').forEach(el=>el.addEventListener('click',e=>{
+    const act=el.dataset.act; const r=ctxMenu.getBoundingClientRect(); closeMenus2();
+    if(handlers[act])handlers[act](el,e,r);
   }));
+  ctxMenu.querySelectorAll('[data-subact]').forEach(el=>el.addEventListener('click',e=>{
+    const act=el.dataset.subact; const r=ctxMenu.getBoundingClientRect(); closeMenus2();
+    if(handlers[act])handlers[act](el,e,r);
+  }));
+}
+/* ── Quick access pins (ต้นไม้ซ้าย บนสุด จำในเครื่อง) ── */
+function getPins(){try{return JSON.parse(localStorage.getItem('PeeXlorer-quick-pins')||'[]');}catch(e){return[];}}
+function savePins(p){try{localStorage.setItem('PeeXlorer-quick-pins',JSON.stringify(p));}catch(e){}}
+function findPin(p){return getPins().findIndex(x=>x.path===p);}
+function removePin(idx){
+  const pins=getPins(); const gone=pins.splice(idx,1)[0]; savePins(pins);
+  if(window._peeRoots){buildRealTree(window._peeRoots);syncTreeTo(activeTab(activePane).path);}
+  demo(`📌 เลิกปักหมุด “${gone?gone.name:''}” จาก Quick access แล้ว`);
+}
+function pinQuickToggle(side,item){
+  if(!REAL){demo('📌 Pin to Quick access — ใช้ได้ในโหมดจริง');return;}
+  const pins=getPins(); const idx=pins.findIndex(x=>x.path===item.path);
+  if(idx>=0){removePin(idx);return;}
+  pins.push({name:item.name,path:item.path,dir:!!item.dir,parent:item.path?item.path.slice(0,item.path.length-item.name.length).replace(/[\\/]+$/,'')||item.path:null});
+  savePins(pins);
+  if(window._peeRoots){buildRealTree(window._peeRoots);syncTreeTo(activeTab(activePane).path);}
+  demo(`📌 ปักหมุด “${item.name}” ไว้ใน Quick access (ต้นไม้ซ้ายบนสุด) แล้ว — คลิกขวาที่รายการในต้นไม้เพื่อเลิกปักหมุด`);
+}
+function copyAsPath(side){
+  const items=selItems(side);
+  const txt=items.map(i=>i.path).filter(Boolean).join('\r\n');
+  if(navigator.clipboard&&txt)navigator.clipboard.writeText(txt).then(()=>demo('🔗 Copy as path: คัดลอกที่อยู่เต็ม '+items.length+' รายการแล้ว')).catch(()=>demo('⚠️ คัดลอกที่อยู่ไม่ได้ (เบราว์เซอร์ไม่อนุญาต)'));
+  else demo('⚠️ คัดลอกที่อยู่ไม่ได้ (เบราว์เซอร์ไม่อนุญาต)');
+}
+async function showPropsModal(side,item){
+  panes[side].sidePane='details'; renderSidePane(side);
+  let st=null;
+  if(REAL&&item.path){try{st=await apiGet('/api/stat?path='+encodeURIComponent(item.path));}catch(e){}}
+  const isDir=st?st.dir:item.dir;
+  const rows=[
+    ['ชื่อ (Name)',item.name],
+    ['ประเภท (Type)',isDir?'File folder (โฟลเดอร์)':typeName(item)],
+    ['ที่ตั้ง (Location)',st?st.parent:(activeTab(side).path)],
+    ['ขนาด (Size)',isDir?'— (โฟลเดอร์)':((st&&st.size!=null)?fmt(st.size)+' ไบต์':(item.size?fmt(item.size)+' ไบต์':'—'))],
+  ];
+  if(st&&st.exists){
+    rows.push(['สร้างเมื่อ (Created)',fmtDate(st.birthtime)],['แก้ไขล่าสุด (Modified)',fmtDate(st.mtime)],['เข้าถึงล่าสุด (Accessed)',fmtDate(st.atime)]);
+  }else{
+    rows.push(['แก้ไขล่าสุด (Modified)',item.mod||'—']);
+  }
+  showModal(`<span>📝</span> Properties — ${esc(item.name)}`,
+    `<div class="kv" style="display:grid;grid-template-columns:150px 1fr;row-gap:7px;font-size:12.5px">`+
+    rows.map(([k,v])=>`<span style="color:#888">${k}</span><span style="word-break:break-all">${esc(v)}</span>`).join('')+`</div>`,
+    `<button class="mbtn primary" onclick="closeModal()">ตกลง</button>`);
+}
+function openNewWindowAction(side,item){
+  if(!REAL){demo('🗗 Open in new window (หน้าต่าง PeeXlorer ใหม่) — ใช้ได้ในโหมดจริง');return;}
+  if(item.dir){
+    apiPost('/api/open-app',{path:item.path,side}).then(()=>demo(`🗗 เปิดหน้าต่าง PeeXlorer ใหม่ที่ “${item.name}” แล้ว`)).catch(e=>demo('⚠️ เปิดหน้าต่างใหม่ไม่สำเร็จ: '+e.message));
+  }else{
+    selectItem(side,item); openItem(side,item);
+  }
+}
+async function compressAction(side){
+  const items=selItems(side);
+  if(!REAL){demo('🗜 Compress to… — ใช้ได้ในโหมดจริง');return;}
+  try{
+    const r=await apiPost('/api/compress',{paths:items.map(i=>i.path)});
+    await loadTab(side,activeTab(side)); render(side);
+    demo(`🗜 บีบอัดเป็น “${r.name}” ในโฟลเดอร์เดียวกันแล้ว`);
+  }catch(e){demo('⚠️ บีบอัด ZIP ไม่สำเร็จ: '+e.message);}
+}
+async function winrarAction(side,action){
+  const items=selItems(side);
+  if(!REAL){demo('🗜 WinRAR — ใช้ได้ในโหมดจริง');return;}
+  try{
+    const r=await apiPost('/api/winrar',{action,paths:items.map(i=>i.path)});
+    if(action==='add'){await loadTab(side,activeTab(side));render(side);demo(`🗜 เพิ่มลงไฟล์เก็บถาวร “${r.name}” ด้วย WinRAR แล้ว`);}
+    else demo('🗜 เปิดด้วย WinRAR แล้ว');
+  }catch(e){demo('⚠️ WinRAR: '+e.message);}
+}
+async function pinStartAction(side,item){
+  if(!REAL){demo('📌 Pin to Start — ใช้ได้ในโหมดจริง');return;}
+  try{
+    await apiPost('/api/pin-start',{path:item.path});
+    demo(`📌 Pin to Start แล้ว: เปิด Start Menu โฟลเดอร์ "PeeXlorer" จะมีรายการ “${item.name}” (เปิดด้วย PeeXlorer)`);
+  }catch(e){demo('⚠️ Pin to Start ไม่สำเร็จ: '+e.message);}
 }
 function openCtxMenu(side,item,x,y){
   const other=side==='L'?'ขวา':'ซ้าย';
   const n=selItems(side).length||1;
   const hasClip=!!(clipState.mode&&clipState.items.length);
+  const pinned=REAL&&findPin(item.path||'')>=0;
+  const openIcon=item.dir?'📁':iconFor(item);
   showCtx(`
-    <div class="mi" data-act="open"><span class="dot"></span><span class="mi-ic">▶</span>เปิด (Open)${n>1?' — '+n+' รายการ':''}</div>
-    ${item.dir?'<div class="mi" data-act="newtab"><span class="dot"></span><span class="mi-ic">📑</span>เปิดในแท็บใหม่ (Open in new tab)</div>':''}
+    <div class="ctx-top">
+      <button data-act="cut"><span class="ci">✂️</span>Cut</button>
+      <button data-act="copy"><span class="ci">⧉</span>Copy</button>
+      <button data-act="rename"><span class="ci">A✎</span>Rename</button>
+      <button data-act="delete" class="danger"><span class="ci">🗑</span>Delete</button>
+    </div>
+    <div class="mi" data-act="open"><span class="mi-ic">${openIcon}</span>Open${n>1?' ('+n+')':''}<span class="sc">Enter</span></div>
+    ${item.dir?'<div class="mi" data-act="newtab"><span class="mi-ic">🗗</span>Open in new tab</div>':''}
+    <div class="mi" data-act="newwin"><span class="mi-ic">🗗</span>Open in new window</div>
+    <div class="mi" data-act="pinquick"><span class="mi-ic">📌</span>${pinned?'Unpin from Quick access':'Pin to Quick access'}</div>
+    <div class="mi" data-act="pinstart"><span class="mi-ic">📌</span>Pin to Start</div>
+    <div class="mi has-sub" id="ctxCompress"><span class="mi-ic">🗜</span>Compress to…<span class="arr">›</span>
+      <div class="submenu hidden">
+        <div class="mi" data-subact="zip"><span class="mi-ic">🗜</span>สร้างไฟล์ ZIP ที่นี่</div>
+        <div class="mi" data-subact="raradd"><span class="mi-ic">🗜</span>สร้างไฟล์ RAR ที่นี่ (WinRAR)</div>
+      </div>
+    </div>
+    <div class="mi" data-act="copypath"><span class="mi-ic">🔗</span>Copy as path<span class="sc">Ctrl+Shift+C</span></div>
+    <div class="mi" data-act="props"><span class="mi-ic">📝</span>Properties<span class="sc">Alt+Enter</span></div>
     <div class="msep"></div>
-    <div class="mi" data-act="copyto"><span class="dot"></span><span class="mi-ic">📑</span>Copy to — คัดลอกไปบาน${other}</div>
-    <div class="mi" data-act="moveto"><span class="dot"></span><span class="mi-ic">🚚</span>Move to — ย้ายไปบาน${other}</div>
+    <div class="mi" data-act="terminal"><span class="mi-ic">⌨️</span>Open in Terminal</div>
+    <div class="mi has-sub" id="ctxWinrar"><span class="mi-ic">🗜</span>WinRAR<span class="arr">›</span>
+      <div class="submenu hidden">
+        <div class="mi" data-subact="raropen"><span class="mi-ic">🗜</span>Open with WinRAR</div>
+        <div class="mi" data-subact="raradd2"><span class="mi-ic">➕</span>Add to archive… (.rar)</div>
+      </div>
+    </div>
     <div class="msep"></div>
-    <div class="mi" data-act="cut"><span class="dot"></span><span class="mi-ic">✂️</span>Cut (Ctrl+X)</div>
-    <div class="mi" data-act="copy"><span class="dot"></span><span class="mi-ic">📄</span>Copy (Ctrl+C)</div>
-    <div class="mi" data-act="paste"><span class="dot"></span><span class="mi-ic">📋</span> Paste (Ctrl+V)${hasClip?' — มี '+clipState.items.length+' รายการใน Clipboard':''}</div>
-    ${REAL?'<div class="mi" data-act="copypath"><span class="dot"></span><span class="mi-ic">🔗</span>Copy as path — คัดลอกที่อยู่เต็ม</div>':''}
-    <div class="msep"></div>
-    <div class="mi" data-act="rename"><span class="dot"></span><span class="mi-ic">🏷️</span>เปลี่ยนชื่อ (Rename) <span class="arr">F2</span></div>
-    <div class="mi" data-act="delete"><span class="dot"></span><span class="mi-ic">🗑️</span>ลบ (Delete) <span class="arr">Del</span></div>
-    <div class="mi" data-act="props"><span class="dot"></span><span class="mi-ic">📝</span>คุณสมบัติ (Properties)</div>`,x,y);
+    <div class="mi" data-act="more"><span class="mi-ic">⤢</span>Show more options</div>`,x,y);
+  ['ctxCompress','ctxWinrar'].forEach(id=>{
+    const el=document.getElementById(id); if(!el)return;
+    const sub=el.querySelector('.submenu');
+    el.addEventListener('mouseenter',()=>sub.classList.remove('hidden'));
+    el.addEventListener('mouseleave',()=>sub.classList.add('hidden'));
+  });
   ctxBind({
     open:()=>{ if(n>1){selItems(side).forEach(it=>openItem(side,it));} else openItem(side,item); },
     newtab:()=>{ if(REAL)navigateTab(side,item.path,'new'); else openItem(side,item); },
+    newwin:()=>openNewWindowAction(side,item),
+    pinquick:()=>pinQuickToggle(side,item),
+    pinstart:()=>pinStartAction(side,item),
+    zip:()=>compressAction(side),
+    raradd:()=>winrarAction(side,'add'),
+    raradd2:()=>winrarAction(side,'add'),
+    raropen:()=>winrarAction(side,'open'),
+    copypath:()=>copyAsPath(side),
+    props:()=>showPropsModal(side,item),
+    terminal:async()=>{
+      if(!REAL){demo('⌨️ Open in Terminal — ใช้ได้ในโหมดจริง');return;}
+      try{await apiPost('/api/open-terminal',{path:item.path});demo('⌨️ เปิด Terminal ที่โฟลเดอร์ของรายการแล้ว');}
+      catch(e){demo('⚠️ เปิด Terminal ไม่สำเร็จ: '+e.message);}
+    },
+    cut:()=>setClip('move'),
+    copy:()=>setClip('copy'),
+    rename:()=>doRename(),
+    delete:()=>doDelete(),
+    more:(el,e,r)=>openClassicCtx(side,item,r.left||x,r.top||y),
+  });
+}
+function openClassicCtx(side,item,x,y){
+  const other=side==='L'?'ขวา':'ซ้าย';
+  const n=selItems(side).length||1;
+  showCtx(`
+    <div class="mi" data-act="back"><span class="mi-ic">◀</span>กลับไปเมนูหลัก</div>
+    <div class="msep"></div>
+    <div class="mi" data-act="open"><span class="mi-ic">▶</span>เปิด (Open)${n>1?' — '+n+' รายการ':''}</div>
+    ${item.dir?'<div class="mi" data-act="newtab"><span class="mi-ic">📑</span>เปิดในแท็บใหม่ (Open in new tab)</div>':''}
+    <div class="mi" data-act="newwin"><span class="mi-ic">🗗</span>เปิดในหน้าต่างใหม่ (Open in new window)</div>
+    <div class="mi" data-act="copyto"><span class="mi-ic">📑</span>Copy to — คัดลอกไปบาน${other}</div>
+    <div class="mi" data-act="moveto"><span class="mi-ic">🚚</span>Move to — ย้ายไปบาน${other}</div>
+    <div class="msep"></div>
+    <div class="mi" data-act="cut"><span class="mi-ic">✂️</span>Cut (Ctrl+X)</div>
+    <div class="mi" data-act="copy"><span class="mi-ic">📄</span>Copy (Ctrl+C)</div>
+    <div class="mi" data-act="paste"><span class="mi-ic">📋</span>Paste (Ctrl+V)${clipState.mode?' — '+clipState.items.length+' รายการใน Clipboard':''}</div>
+    <div class="mi" data-act="copypath"><span class="mi-ic">🔗</span>Copy as path<span class="sc">Ctrl+Shift+C</span></div>
+    <div class="msep"></div>
+    <div class="mi" data-act="rename"><span class="mi-ic">🏷️</span>เปลี่ยนชื่อ (Rename)<span class="sc">F2</span></div>
+    <div class="mi" data-act="delete"><span class="mi-ic">🗑️</span>ลบ (Delete)<span class="sc">Del</span></div>
+    <div class="mi" data-act="props"><span class="mi-ic">📝</span>คุณสมบัติ (Properties)<span class="sc">Alt+Enter</span></div>
+    <div class="mi" data-act="terminal"><span class="mi-ic">⌨️</span>Open in Terminal</div>`,x,y);
+  ctxBind({
+    back:()=>openCtxMenu(side,item,x,y),
+    open:()=>{ if(n>1){selItems(side).forEach(it=>openItem(side,it));} else openItem(side,item); },
+    newtab:()=>{ if(REAL)navigateTab(side,item.path,'new'); else openItem(side,item); },
+    newwin:()=>openNewWindowAction(side,item),
     copyto:()=>openCopyMove('copy'),
     moveto:()=>openCopyMove('move'),
     cut:()=>setClip('move'),
     copy:()=>setClip('copy'),
     paste:()=>doPaste(),
-    copypath:()=>{
-      const txt=selItems(side).map(i=>i.path).filter(Boolean).join('\r\n');
-      if(navigator.clipboard&&txt)navigator.clipboard.writeText(txt).then(()=>demo('🔗 คัดลอกที่อยู่เต็ม '+selItems(side).length+' รายการแล้ว'));
-      else demo('⚠️ คัดลอกที่อยู่ไม่ได้ (เบราว์เซอร์ไม่อนุญาต)');
-    },
+    copypath:()=>copyAsPath(side),
     rename:()=>doRename(),
     delete:()=>doDelete(),
-    props:()=>{panes[side].sidePane='details';renderSidePane(side);demo(`📝 คุณสมบัติของ “${item.name}” — ดูที่ Details pane ในบาน${side==='L'?'ซ้าย':'ขวา'}`);},
+    props:()=>showPropsModal(side,item),
+    terminal:async()=>{ if(!REAL){demo('⌨️ Open in Terminal — ใช้ได้ในโหมดจริง');return;} try{await apiPost('/api/open-terminal',{path:item.path});demo('⌨️ เปิด Terminal ที่โฟลเดอร์ของรายการแล้ว');}catch(e){demo('⚠️ เปิด Terminal ไม่สำเร็จ: '+e.message);} },
   });
 }
 function openEmptyCtx(side,x,y){
@@ -1244,7 +1401,7 @@ function doNewFolder(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.3.1',created:'13/12/2569',updated:'13/12/2569'};
+const APP={name:'PeeXlorer',version:'1.4.0',created:'13/12/2569',updated:'13/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -1409,7 +1566,9 @@ document.addEventListener('keydown',async e=>{
   if(e.altKey&&e.key==='ArrowRight'){e.preventDefault();histNav(activePane,1);return;}
   if(!inPane)return;
   const k=e.key;
-  if(e.ctrlKey&&k.toLowerCase()==='a'){e.preventDefault();selectAll(activePane);}
+  if(e.ctrlKey&&e.shiftKey&&k.toLowerCase()==='c'){e.preventDefault();copyAsPath(activePane);}
+  else if(e.altKey&&k==='Enter'){const it=panes[activePane].selected;if(it){e.preventDefault();showPropsModal(activePane,it);}}
+  else if(e.ctrlKey&&k.toLowerCase()==='a'){e.preventDefault();selectAll(activePane);}
   else if(e.ctrlKey&&k.toLowerCase()==='c'){e.preventDefault();setClip('copy');}
   else if(e.ctrlKey&&k.toLowerCase()==='x'){e.preventDefault();setClip('move');}
   else if(e.ctrlKey&&k.toLowerCase()==='v'){e.preventDefault();doPaste();}
@@ -1505,7 +1664,7 @@ treeEl.querySelectorAll('.tnode .tw').forEach(tw=>{
 /* ───────── เริ่มต้นโหมดจริง ───────── */
 /* ต้นไม้แบบ Explorer: ปุ่ม ▶/▼ กาง-ยุบโฟลเดอร์ไล่ระดับ (โหลดโฟลเดอร์ย่อยเมื่อกางครั้งแรก)
    คลิกชื่อโฟลเดอร์ = แสดงในบาน/แท็บที่กำลังเลือกอยู่ (ซ้ายหรือขวาตามที่ผู้ใช้โฟกัสล่าสุด) */
-function treeNodeEl(icon,label,p,hasKids){
+function treeNodeEl(icon,label,p,hasKids,opts){
   const wrap=document.createElement('div');
   wrap.innerHTML=`<div class="tnode" data-path="${esc(p)}" tabindex="0">
       <button class="tw" data-tw tabindex="-1">${hasKids?'▶':''}</button><span>${icon}</span><span>${esc(label)}</span>
@@ -1513,11 +1672,24 @@ function treeNodeEl(icon,label,p,hasKids){
   const node=wrap.querySelector('.tnode'), kids=wrap.querySelector('.tchildren'), tw=wrap.querySelector('[data-tw]');
   wrap.dataset.path=p; wrap.dataset.loadedkids='0'; wrap.dataset.expanded='0';
   tw.addEventListener('click',e=>{e.stopPropagation();toggleTreeNode(wrap);});
-  node.addEventListener('click',()=>{
+  node.addEventListener('click',async ()=>{
     treeEl.querySelectorAll('.tnode.on').forEach(x=>x.classList.remove('on'));
     node.classList.add('on');
-    navigateTab(activePane,p,'current');
+    if(opts&&opts.fileSelect){
+      await navigateTab(activePane,opts.parent,'current');
+      const it=activeTab(activePane).items.find(x=>x.name===opts.fileSelect);
+      if(it)selectItem(activePane,it);
+    }else{
+      navigateTab(activePane,p,'current');
+    }
   });
+  if(opts&&opts.pinIndex!=null){
+    node.addEventListener('contextmenu',e=>{
+      e.preventDefault();
+      showCtx(`<div class="mi" data-act="unpin"><span class="mi-ic">📌</span>เลิกปักหมุด (Unpin from Quick access)</div>`,e.clientX,e.clientY);
+      ctxBind({unpin:()=>removePin(opts.pinIndex)});
+    });
+  }
   node.addEventListener('keydown',e=>{if(e.key==='Enter')node.click();});
   return wrap;
 }
@@ -1582,6 +1754,14 @@ async function syncTreeTo(pth){
 function buildRealTree(data){
   treeEl.innerHTML='';
   const head=t=>{const d=document.createElement('div');d.style.cssText='padding:4px 8px;color:var(--muted);font-size:11px';d.textContent=t;return d;};
+  const pins=getPins();
+  if(pins.length){
+    treeEl.appendChild(head('ปักหมุดไว้ (Quick access)'));
+    pins.forEach((pin,idx)=>{
+      if(pin.dir)treeEl.appendChild(treeNodeEl('📌',pin.name,pin.path,true,{pinIndex:idx}));
+      else treeEl.appendChild(treeNodeEl('📌',pin.name,pin.path,false,{pinIndex:idx,fileSelect:pin.name,parent:pin.parent}));
+    });
+  }
   treeEl.appendChild(head('โฟลเดอร์ด่วน'));
   for(const q of data.quick)treeEl.appendChild(treeNodeEl(q.icon,q.name,q.path,true));
   treeEl.appendChild(head('ไดรฟ์'));
@@ -1592,6 +1772,7 @@ function buildRealTree(data){
 async function initReal(){
   try{
     const data=await apiGet('/api/roots');
+    window._peeRoots=data;
     const videos=(data.quick.find(q=>q.name==='Videos')||{}).path||data.home;
     const driveF=data.drives.find(d=>d.name==='F:\\');
     const rightPath=driveF?driveF.path:((data.quick.find(q=>q.name==='Documents')||{}).path||data.home);
@@ -1629,7 +1810,7 @@ async function initReal(){
         demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
       }
     }
-    if(APPMODE)document.title='PeeXlorer v1.3.1';
+    if(APPMODE)document.title='PeeXlorer v1.4.0';
     if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
