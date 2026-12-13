@@ -94,6 +94,32 @@ function openWithDefault(p) {
   const ch = spawn('cmd.exe', ['/c', 'start', '', p], { detached: true, stdio: 'ignore' });
   ch.unref();
 }
+/* เปิดหน้าต่างแบบ "โปรแกรมเดี่ยว" ผ่านโหมด App ของ Edge/Chrome (--app=)
+   = ไม่มีแถบที่อยู่/แถบแท็บ/บุ๊กมาร์กของเบราว์เซอร์ เบื้องหลังยังเป็นเอนจินเบราว์เซอร์
+   ถ้าไม่พบ Edge/Chrome จึงถอยไปเปิดแท็บเบราว์เซอร์ปกติ */
+function openAppWindow(url) {
+  const appUrl = url + '?app=1';
+  const base = process.env.LOCALAPPDATA || os.tmpdir();
+  const candidates = [
+    { exe: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'), profile: 'edge-profile' },
+    { exe: path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'), profile: 'edge-profile' },
+    { exe: path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'), profile: 'chrome-profile' },
+    { exe: path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'), profile: 'chrome-profile' },
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c.exe)) {
+      const profile = path.join(base, 'PeeXlorer', c.profile);
+      try { fs.mkdirSync(profile, { recursive: true }); } catch {}
+      const ch = spawn(c.exe, [`--app=${appUrl}`, '--window-size=1320,840', `--user-data-dir=${profile}`], { detached: true, stdio: 'ignore' });
+      ch.unref();
+      console.log('Opened as app window with: ' + c.exe);
+      return;
+    }
+  }
+  const ch = spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
+  ch.unref();
+  console.log('Edge/Chrome not found - opened in normal browser tab instead.');
+}
 
 async function listDir(dirPath) {
   const dir = path.resolve(dirPath);
@@ -164,9 +190,18 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(html);
     }
-    if (req.method === 'GET' && route === '/PeeXlorer.ico' && await exists(ICO)) {
-      res.writeHead(200, { 'Content-Type': 'image/x-icon' });
-      return res.end(await fsp.readFile(ICO));
+    const STATIC = {
+      '/PeeXlorer.ico': [ICO, 'image/x-icon'],
+      '/PeeXlorer.webmanifest': [path.join(DIR, 'PeeXlorer.webmanifest'), 'application/manifest+json'],
+      '/PeeXlorer-sw.js': [path.join(DIR, 'PeeXlorer-sw.js'), 'text/javascript; charset=utf-8'],
+      '/icon-192.png': [path.join(DIR, 'icon-192.png'), 'image/png'],
+      '/icon-512.png': [path.join(DIR, 'icon-512.png'), 'image/png'],
+    };
+    if (req.method === 'GET' && STATIC[route]) {
+      const [file, type] = STATIC[route];
+      if (!(await exists(file))) return sendJson(res, 404, { error: 'ไม่พบไฟล์: ' + route });
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      return res.end(await fsp.readFile(file));
     }
     if (req.method === 'GET' && route === '/api/roots') return sendJson(res, 200, await roots());
     if (req.method === 'GET' && route === '/api/list') {
@@ -238,10 +273,7 @@ function tryListen(p) {
     console.log(' Open PeeXlorer at: ' + url);
     console.log(' Close this window (or Ctrl+C) to stop.');
     console.log('='.repeat(58));
-    if (!process.env.PEE_NO_OPEN) {
-      const ch = spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
-      ch.unref();
-    }
+    if (!process.env.PEE_NO_OPEN) openAppWindow(url);
   });
 }
 server.on('error', e => {

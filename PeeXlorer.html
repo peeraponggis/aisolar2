@@ -3,8 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.1.0 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('PeeXlorer-theme')||'blue';}catch(e){document.documentElement.dataset.theme='blue';}</script>
+<title>PeeXlorer v1.2.0 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<link rel="manifest" href="/PeeXlorer.webmanifest">
+<link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<script>
+try{document.documentElement.dataset.theme=localStorage.getItem('PeeXlorer-theme')||'blue';}catch(e){document.documentElement.dataset.theme='blue';}
+/* โหมดหน้าต่างโปรแกรมเดี่ยว (Edge/Chrome --app หรือ PWA standalone): ซ่อนแถบหัวเรื่องจำลองของหน้า
+   เหลือหน้าต่างโปรแกรมสะอาด ๆ แถบชื่อหน้าต่างเป็นของ Windows เอง */
+try{
+  var q=new URLSearchParams(location.search);
+  var isApp=q.has('app')||window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  if(isApp){document.documentElement.classList.add('app-mode');}
+}catch(e){}
+</script>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;font:12px/1.45 "Segoe UI",Tahoma,sans-serif;color:#222;background:#f0f0f0}
@@ -213,6 +225,9 @@
   .dest{border-color:var(--bd)} .dest:hover{background:var(--hov)} .dest.on{border-color:var(--accent);background:var(--sel)}
   .dest .dp{color:var(--muted)}
   .sw{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:2px}
+  /* โหมดหน้าต่างโปรแกรมเดี่ยว: ซ่อนหัวเรื่องจำลองในหน้า + ป้ายลอย ให้เหมือนโปรแกรมจริง */
+  html.app-mode .titlebar{display:none}
+  html.app-mode .badge{display:none}
   @media (max-width:980px){ .body{grid-template-columns:168px 1fr} .panes{grid-template-columns:1fr} .pane.right{display:none} .sidepane{display:none!important} .addr .sel{width:170px} }
 </style>
 </head>
@@ -220,7 +235,7 @@
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.1.0 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.2.0 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -229,7 +244,7 @@
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
-  <span style="flex:1"></span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▾</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.1.0</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▾</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.2.0</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -326,7 +341,7 @@
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.1.0 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.2.0 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -337,7 +352,7 @@
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.1.0 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.2.0 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -455,6 +470,28 @@ let activePane='L';
    เปิดผ่าน http://127.0.0.1:PeeXlorer-server = REAL (อ่าน/จัดการไฟล์จริง)
    เปิดไฟล์ .html ตรง ๆ = โหมดตัวอย่าง (ข้อมูลจำลองในหน่วยความจำ) เหมือนเดิม */
 const REAL = location.protocol==='http:' && (location.hostname==='127.0.0.1'||location.hostname==='localhost');
+const APPMODE = document.documentElement.classList.contains('app-mode');
+/* PWA: ลงทะเบียน service worker (แคชเฉพาะตัวโปรแกรม ไม่แคช /api) + ปุ่มติดตั้งเป็นโปรแกรมเดี่ยว */
+let deferredInstall=null;
+if(REAL && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('/PeeXlorer-sw.js').catch(()=>{});
+}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredInstall=e;
+  const b=document.getElementById('installBtn'); if(b)b.classList.remove('hidden');
+});
+window.addEventListener('appinstalled',()=>{
+  const b=document.getElementById('installBtn'); if(b)b.classList.add('hidden');
+  demo('✅ ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยวแล้ว — เปิดได้จาก Start Menu / ไอคอนโปรแกรม (อย่าลืมเปิดเซิร์ฟเวอร์ท้องถิ่นก่อนด้วย Desktop shortcut)');
+});
+function installPWA(){
+  if(deferredInstall){
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(()=>{deferredInstall=null;});
+  }else{
+    demo('⬇ ติดตั้งเป็นโปรแกรม: เปิดหน้านี้ใน Edge/Chrome แบบแท็บปกติ แล้วใช้ปุ่มนี้ หรือเมนู … ของเบราว์เซอร์ → "ติดตั้งแอปนี้" — ไม่ติดตั้งก็ใช้ได้ เปิดจาก Desktop shortcut จะได้หน้าต่างโปรแกรมเดี่ยวอยู่แล้ว');
+  }
+}
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const modeLabel = m=>m==='copy'?'คัดลอก':'ย้าย';
 function fmtDate(ms){
@@ -608,7 +645,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.1.0 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.2.0 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -944,7 +981,7 @@ function doNewFolder(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.1.0',created:'13/12/2569',updated:'13/12/2569'};
+const APP={name:'PeeXlorer',version:'1.2.0',created:'13/12/2569',updated:'13/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -1143,6 +1180,7 @@ async function initReal(){
     await loadTab('L',activeTab('L'));
     await loadTab('R',activeTab('R'));
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
+    if(APPMODE)document.title='PeeXlorer v1.2.0';
     demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ Videos บานขวาเริ่มที่ '+rightPath);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
