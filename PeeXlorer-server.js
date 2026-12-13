@@ -1,0 +1,256 @@
+/*
+ * PeeXlorer — เซิร์ฟเวอร์ท้องถิ่น (Local Server)
+ * รันเฉพาะในเครื่องนี้ (bind 127.0.0.1) เพื่อให้หน้าเว็บ PeeXlorer อ่าน/จัดการไฟล์จริงได้
+ * ไม่เผยแพร่ ไม่เปิดออก LAN/อินเทอร์เน็ต — ปิดหน้าต่างนี้ = หยุดเซิร์ฟเวอร์
+ * วิธีใช้: ดับเบิลคลิก PeeXlorer.bat (หรือ Desktop shortcut "PeeXlorer")
+ * ตั้งค่าเพิ่ม (ไม่จำเป็น):  PEE_PORT=18765  PEE_NO_OPEN=1 (ไม่เปิดเบราว์เซอร์อัตโนมัติ)
+ */
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
+
+const PORT0 = Number(process.env.PEE_PORT || 18765);
+const HOST = '127.0.0.1';
+const DIR = __dirname;
+const HTML = path.join(DIR, 'PeeXlorer.html');
+const ICO = path.join(DIR, 'PeeXlorer.ico');
+
+// โฟลเดอร์สำคัญของระบบ — ห้ามลบ/ย้าย/เปลี่ยนชื่อ (ป้องกันพลาด)
+const DENY_WRITE = [
+  'c:\\windows', 'c:\\program files', 'c:\\program files (x86)', 'c:\\programdata',
+  'c:\\system volume information', 'c:\\users\\default',
+];
+const SELF_FILES = [HTML, path.join(DIR, 'PeeXlorer-server.js'), path.join(DIR, 'PeeXlorer.bat')].map(p => p.toLowerCase());
+
+const norm = p => path.resolve(String(p || '')).toLowerCase();
+function guardWrite(p) {
+  const n = norm(p);
+  for (const d of DENY_WRITE) if (n === d || n.startsWith(d + '\\')) throw new Error('ปฏิเสธ: เป็นโฟลเดอร์ระบบของ Windows (' + p + ')');
+  if (n.includes('\\$recycle.bin\\')) throw new Error('ปฏิเสธ: เป็นโฟลเดอร์ถังรีไซเคิล');
+  if (SELF_FILES.includes(n)) throw new Error('ปฏิเสธ: เป็นไฟล์ตัวโปรแกรม PeeXlorer เอง');
+}
+function sendJson(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', c => { data += c; if (data.length > 1e6) req.destroy(); });
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(new Error('JSON ไม่ถูกต้อง')); } });
+    req.on('error', reject);
+  });
+}
+async function exists(p) { try { await fsp.access(p); return true; } catch { return false; } }
+function uniqueDest(dir, name) {
+  const ext = path.extname(name);
+  const base = ext ? name.slice(0, -ext.length) : name;
+  let cand = path.join(dir, name);
+  for (let i = 1; fs.existsSync(cand); i++) cand = path.join(dir, `${base} (สำเนา ${i})${ext}`);
+  return cand;
+}
+async function copyEntry(src, dst) {
+  const st = await fsp.stat(src);
+  if (st.isDirectory()) {
+    await fsp.cp(src, dst, { recursive: true, force: false });
+  } else {
+    await fsp.copyFile(src, dst);
+    try { await fsp.utimes(dst, st.atime, st.mtime); } catch {}
+  }
+}
+async function moveEntry(src, dst) {
+  try { await fsp.rename(src, dst); }
+  catch (e) {
+    if (e.code !== 'EXDEV') throw e;
+    await copyEntry(src, dst);
+    await fsp.rm(src, { recursive: true, force: true });
+  }
+}
+function recycle(p) {
+  // ส่งลงถังรีไซเคิลของ Windows ผ่าน Microsoft.VisualBasic (ไม่ลบถาวร)
+  const script = `
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $p = $env:PEE_TARGET
+    if (Test-Path -LiteralPath $p -PathType Container) {
+      [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p, 'OnlyErrorDialogs', 'SendToRecycleBin')
+    } else {
+      [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p, 'OnlyErrorDialogs', 'SendToRecycleBin')
+    }`;
+  return new Promise((resolve, reject) => {
+    const ch = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script],
+      { env: { ...process.env, PEE_TARGET: p }, windowsHide: true });
+    let err = '';
+    ch.stderr.on('data', d => err += d);
+    ch.on('error', reject);
+    ch.on('close', code => code === 0 ? resolve() : reject(new Error('ส่งลงถังรีไซเคิลไม่สำเร็จ: ' + err.slice(0, 300))));
+  });
+}
+function openWithDefault(p) {
+  const ch = spawn('cmd.exe', ['/c', 'start', '', p], { detached: true, stdio: 'ignore' });
+  ch.unref();
+}
+
+async function listDir(dirPath) {
+  const dir = path.resolve(dirPath);
+  const st = await fsp.stat(dir).catch(() => null);
+  if (!st || !st.isDirectory()) throw new Error('ไม่พบโฟลเดอร์: ' + dir);
+  const names = await fsp.readdir(dir);
+  const items = [];
+  for (const name of names) {
+    const full = path.join(dir, name);
+    let s = null;
+    try { s = await fsp.stat(full); } catch { continue; }
+    const isDir = s.isDirectory();
+    items.push({
+      name, ext: isDir ? '' : path.extname(name).replace(/^\./, '').toLowerCase(),
+      dir: isDir, size: isDir ? null : s.size, mtime: s.mtimeMs, path: full,
+    });
+  }
+  items.sort((a, b) => (a.dir === b.dir ? a.name.localeCompare(b.name, 'th') : a.dir ? -1 : 1));
+  let free = null, total = null;
+  try {
+    const root = path.parse(dir).root;
+    const sf = await fsp.statfs(root);
+    free = Number(sf.bavail) * Number(sf.bsize);
+    total = Number(sf.blocks) * Number(sf.bsize);
+  } catch {}
+  return { path: dir, items, free, total };
+}
+
+async function roots() {
+  const home = os.homedir();
+  const quickDefs = [
+    ['Desktop', '🖥️'], ['Downloads', '⬇️'], ['Documents', '📄'], ['Pictures', '🌄'],
+    ['Music', '🎵'], ['Videos', '🎬'],
+  ];
+  const quick = [];
+  for (const [name, icon] of quickDefs) {
+    const p = path.join(home, name);
+    if (await exists(p)) quick.push({ name, icon, path: p });
+  }
+  if (await exists(home)) quick.push({ name: 'Home (' + path.basename(home) + ')', icon: '🏠', path: home });
+  const drives = [];
+  for (const letter of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const root = letter + ':\\';
+    if (await exists(root)) {
+      let subs = [];
+      try {
+        const names = await fsp.readdir(root);
+        for (const n of names) {
+          if (subs.length >= 60) break;
+          const full = path.join(root, n);
+          try { if ((await fsp.stat(full)).isDirectory()) subs.push({ name: n, path: full }); } catch {}
+        }
+      } catch {}
+      let free = null;
+      try { const sf = await fsp.statfs(root); free = Number(sf.bavail) * Number(sf.bsize); } catch {}
+      drives.push({ name: root, icon: '💾', path: root, free, subs });
+    }
+  }
+  return { home, quick, drives };
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const u = new URL(req.url, 'http://' + HOST);
+    const route = u.pathname;
+    if (req.method === 'GET' && (route === '/' || route === '/PeeXlorer.html')) {
+      const html = await fsp.readFile(HTML);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(html);
+    }
+    if (req.method === 'GET' && route === '/PeeXlorer.ico' && await exists(ICO)) {
+      res.writeHead(200, { 'Content-Type': 'image/x-icon' });
+      return res.end(await fsp.readFile(ICO));
+    }
+    if (req.method === 'GET' && route === '/api/roots') return sendJson(res, 200, await roots());
+    if (req.method === 'GET' && route === '/api/list') {
+      const p = u.searchParams.get('path') || '';
+      if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
+      return sendJson(res, 200, await listDir(p));
+    }
+    if (req.method === 'POST') {
+      const b = await readBody(req);
+      if (route === '/api/copy' || route === '/api/move') {
+        const src = path.resolve(String(b.src || ''));
+        const dstDir = path.resolve(String(b.dstDir || ''));
+        if (!(await exists(src))) return sendJson(res, 404, { error: 'ไม่พบต้นทาง: ' + src });
+        if (!(await exists(dstDir))) return sendJson(res, 404, { error: 'ไม่พบโฟลเดอร์ปลายทาง: ' + dstDir });
+        if (route === '/api/move') guardWrite(src);
+        if (norm(src) === norm(dstDir)) return sendJson(res, 400, { error: 'ปลายทางเป็นโฟลเดอร์เดียวกันกับต้นทาง' });
+        if (route === '/api/copy' && norm(dstDir).startsWith(norm(src) + '\\')) return sendJson(res, 400, { error: 'คัดลอกโฟลเดอร์ไปไว้ข้างในตัวเองไม่ได้' });
+        const dst = uniqueDest(dstDir, path.basename(src));
+        if (route === '/api/copy') await copyEntry(src, dst); else await moveEntry(src, dst);
+        return sendJson(res, 200, { ok: true, name: path.basename(dst), path: dst });
+      }
+      if (route === '/api/delete') {
+        const p = path.resolve(String(b.path || ''));
+        guardWrite(p);
+        if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        await recycle(p);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/rename') {
+        const p = path.resolve(String(b.path || ''));
+        const newName = String(b.newName || '').trim();
+        guardWrite(p);
+        if (!newName || /[\\/:*?"<>|]/.test(newName) || newName === '.' || newName === '..') return sendJson(res, 400, { error: 'ชื่อใหม่ไม่ถูกต้อง (ห้ามมี \\ / : * ? " < > |)' });
+        const dst = path.join(path.dirname(p), newName);
+        if (norm(dst) !== norm(p) && await exists(dst)) return sendJson(res, 409, { error: 'มีชื่อนี้อยู่แล้วในโฟลเดอร์เดียวกัน: ' + newName });
+        await fsp.rename(p, dst);
+        return sendJson(res, 200, { ok: true, name: newName, path: dst });
+      }
+      if (route === '/api/mkdir') {
+        const dir = path.resolve(String(b.dir || ''));
+        const name = String(b.name || '').trim();
+        if (!name || /[\\/:*?"<>|]/.test(name)) return sendJson(res, 400, { error: 'ชื่อโฟลเดอร์ไม่ถูกต้อง' });
+        const dst = path.join(dir, name);
+        if (await exists(dst)) return sendJson(res, 409, { error: 'มีชื่อนี้อยู่แล้ว: ' + name });
+        await fsp.mkdir(dst);
+        return sendJson(res, 200, { ok: true, name, path: dst });
+      }
+      if (route === '/api/open') {
+        const p = path.resolve(String(b.path || ''));
+        if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
+        openWithDefault(p);
+        return sendJson(res, 200, { ok: true });
+      }
+      return sendJson(res, 404, { error: 'ไม่รู้จักเส้นทาง: ' + route });
+    }
+    return sendJson(res, 404, { error: 'ไม่รู้จักเส้นทาง: ' + route });
+  } catch (e) {
+    return sendJson(res, 500, { error: String(e && e.message || e) });
+  }
+});
+
+let port = PORT0;
+function tryListen(p) {
+  port = p;
+  server.listen(p, HOST, () => {
+    const url = `http://${HOST}:${port}/`;
+    console.log('='.repeat(58));
+    console.log(' PeeXlorer - Local Server (this machine only)');
+    console.log(' Open PeeXlorer at: ' + url);
+    console.log(' Close this window (or Ctrl+C) to stop.');
+    console.log('='.repeat(58));
+    if (!process.env.PEE_NO_OPEN) {
+      const ch = spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
+      ch.unref();
+    }
+  });
+}
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE' && port < PORT0 + 20) {
+    console.log(`Port ${port} is in use, trying ${port + 1} ...`);
+    tryListen(port + 1);
+  } else {
+    console.error('Start server failed:', e.message);
+    process.exit(1);
+  }
+});
+tryListen(PORT0);

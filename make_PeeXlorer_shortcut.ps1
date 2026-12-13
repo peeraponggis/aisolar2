@@ -1,20 +1,23 @@
-# สร้าง Desktop shortcut สำหรับ PeeXlorer (รันซ้ำได้ทั้ง 2 เครื่อง)
-# ใช้: powershell -ExecutionPolicy Bypass -File make_PeeXlorer_shortcut.ps1
+# Create Desktop shortcut for PeeXlorer (safe to re-run on both machines).
+# The shortcut points to PeeXlorer.bat: starts the local server + opens the browser.
+# Usage: powershell -ExecutionPolicy Bypass -File make_PeeXlorer_shortcut.ps1
 $ErrorActionPreference = 'Stop'
 $dir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $html = Join-Path $dir 'PeeXlorer.html'
+$bat  = Join-Path $dir 'PeeXlorer.bat'
 $ico  = Join-Path $dir 'PeeXlorer.ico'
-if (-not (Test-Path $html)) { throw "ไม่พบไฟล์โปรแกรม: $html" }
+if (-not (Test-Path $html)) { throw "Missing program file: $html" }
+if (-not (Test-Path $bat))  { throw "Missing launcher: $bat" }
 
 $desktop = [Environment]::GetFolderPath('Desktop')
 $lnkPath = Join-Path $desktop 'PeeXlorer.lnk'
 
 $shell = New-Object -ComObject WScript.Shell
 $sc = $shell.CreateShortcut($lnkPath)
-$sc.TargetPath       = $html
+$sc.TargetPath       = $bat
 $sc.WorkingDirectory = $dir
-$sc.Description      = 'PeeXlorer v1.0.1 — โปรแกรมจัดการไฟล์ (2 บาน แท็บหลายแท็บ ธีมสี)'
+$sc.Description      = 'PeeXlorer v1.1.0 - file manager (local server + real files)'
 if (Test-Path $ico) { $sc.IconLocation = "$ico,0" }
 $sc.Save()
 
-Write-Host "สร้าง shortcut แล้ว: $lnkPath -> $html"
+Write-Host "Shortcut created: $lnkPath -> $bat"
