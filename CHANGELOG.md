@@ -1,6 +1,12 @@
 ﻿# Changelog -- Project Plan SPA
 # by Lungpee Peerapong - ProInventive
 
+## PeeXlorer — 1.0.1 -- 2569-12-13 (โดย ลุงพี)
+- โปรแกรมจัดการไฟล์ 2 บาน (ไฟล์ PeeXlorer.html · เดิมใช้ชื่อตัวอย่าง peXlorer/file_explorer_demo): แท็บหลายแท็บแยกอิสระทั้งซ้าย/ขวา (ปุ่ม ＋ เปิดแท็บใหม่ ปิดแท็บได้ ดับเบิลคลิกโฟลเดอร์เปิดแท็บใหม่ในบานเดียวกัน) · เมนู View แบบ Windows 11 (Extra large/Large/Medium/Small icons, List, Details, Tiles, Content + Details pane/Preview pane/Show) ตั้งแยกต่อบาน · Sort/Ribbon/ต้นไม้โฟลเดอร์/ช่องกรอง Select
+- Copy to / Move to ข้ามบานซ้าย↔ขวาได้จริงในหน่วยความจำตัวอย่าง: ปุ่มบน Ribbon หรือคลิกขวาที่รายการ เลือกแท็บปลายทางในบานตรงข้าม (Copy = ต้นฉบับยังอยู่, Move = ย้ายแล้วต้นฉบับหาย, ชื่อซ้ำตั้งชื่อสำเนาให้อัตโนมัติ) — ยังไม่เชื่อมไฟล์จริงบนดิสก์
+- เพิ่มตัวเลือกธีมสี 5 แบบ (น้ำเงินค่าเริ่มต้น · มืด · เขียว · ม่วง · ส้มซันเซ็ต) ที่ปุ่ม 🎨 ธีมสี บนแถบเมนู จำธีมที่เลือกไว้ใน localStorage · ชื่อ/เวอร์ชันโชว์บนแถบหัวเรื่อง แถบสถานะ และหน้าต่าง About (ⓘ) พร้อมวันที่สร้าง/แก้ไข 13/12/2569
+- สร้างไอคอน PeeXlorer.ico + Desktop shortcut (Desktop\PeeXlorer.lnk) ด้วยสคริปต์ make_PeeXlorer_shortcut.ps1 (รันซ้ำได้) · ข้อมูลเวอร์ชันแยกไฟล์ PeeXlorer_VERSION.json
+
 ## Pi Project Plan — 1.8.2 -- 2569-12-11 (โดย ลุงพี)
 - Pi Project Plan (ไฟล์ pi_project_plan.html): แก้หน้า login ค้าง — เลิกโหลด asc-cloud.js ซ้อนกับ client ของตัวเอง (ใช้ supabase-js + config โดยตรง โหมดปรับปรุงตรวจแบบเบา) · ทุกขั้น login มี timeout และข้อความสถานะบนจอ (ติดต่อเซิร์ฟเวอร์ → ตรวจทีม → โหลดข้อมูล) แทนการค้างเงียบ · หลังตรวจทีมสลับไปหน้าโปรแกรมทันที โหลดข้อมูลคลาวด์ต่อเบื้องหลัง
 

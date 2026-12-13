@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PeeXlorer v1.0.1 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('PeeXlorer-theme')||'blue';}catch(e){document.documentElement.dataset.theme='blue';}</script>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font:12px/1.45 "Segoe UI",Tahoma,sans-serif;color:#222;background:#f0f0f0}
+  body{display:flex;flex-direction:column}
+  /* ── title ── */
+  .titlebar{height:30px;flex:none;background:linear-gradient(#2b7cd3,#1f6fc0);color:#fff;display:flex;align-items:center;gap:8px;padding:0 6px 0 8px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+  .titlebar .ic{font-size:15px}
+  .titlebar .sp{flex:1}
+  .titlebar button{background:transparent;border:0;color:#fff;font-size:13px;width:28px;height:24px;cursor:pointer;border-radius:3px}
+  .titlebar button:hover{background:rgba(255,255,255,.25)}
+  /* ── menu + ribbon ── */
+  .menubar{display:flex;gap:2px;background:#e8eef6;border-bottom:1px solid #c4d2e4;padding:0 4px;flex:none}
+  .menubar span{padding:4px 12px;cursor:pointer}
+  .menubar span.on{background:#2b7cd3;color:#fff;border-radius:2px 2px 0 0}
+  .ribbon{display:flex;align-items:stretch;background:linear-gradient(#fdfdfd,#eef1f5);border-bottom:1px solid #b8c4d4;padding:4px 2px 0;overflow-x:auto;flex:none}
+  .grp{display:flex;flex-direction:column;padding:0 6px;border-right:1px solid #d5dde8}
+  .grp:last-child{border-right:0}
+  .grp .btns{display:flex;gap:2px;flex:1}
+  .grp .cap{text-align:center;color:#666;font-size:11px;padding:2px 0 3px}
+  .rbtn{border:1px solid transparent;background:transparent;border-radius:3px;padding:2px 5px 1px;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:44px;color:#333;font-size:11px;font-family:inherit}
+  .rbtn:hover{background:#dcebfc;border-color:#a8cdf5}
+  .rbtn:active{background:#bcd9fa}
+  .rbtn .i{font-size:21px;line-height:1.15;height:25px;display:flex;align-items:center}
+  .rbtn.danger .i{color:#d33}
+  .rbtn:focus-visible,.item:focus-visible,.tnode:focus-visible{outline:2px solid #2b7cd3;outline-offset:-2px}
+  /* ── address ── */
+  .addr{display:flex;gap:6px;align-items:center;background:#f5f7fa;border-bottom:1px solid #c9d3e0;padding:4px 6px;flex:none}
+  .addr .path{flex:1;display:flex;background:#fff;border:1px solid #9db3c9;height:24px}
+  .addr .path input{flex:1;border:0;outline:0;padding:0 7px;font-size:12.5px;min-width:0;font-family:inherit}
+  .addr .path button{border:0;border-left:1px solid #dbe4ef;background:#eef3f9;width:28px;cursor:pointer}
+  .addr .go{background:#7ab648;color:#fff;border:1px solid #5d9034;border-radius:2px;width:24px;height:24px;cursor:pointer}
+  .addr .sel{display:flex;align-items:center;background:#fff;border:1px solid #9db3c9;height:24px;width:340px;max-width:38vw}
+  .addr .sel input{flex:1;border:0;outline:0;padding:0 7px;min-width:0;font-family:inherit}
+  .addr .sel button{border:0;background:transparent;width:24px;cursor:pointer;color:#666}
+  /* ── body / tree ── */
+  .body{display:grid;grid-template-columns:238px 1fr;flex:1;min-height:0}
+  .tree{background:#f7f9fc;border-right:1px solid #c9d3e0;overflow:auto;padding:3px 0}
+  .tnode{padding:1.5px 4px 1.5px 0;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px}
+  .tnode:hover{background:#e3eefc}
+  .tnode.on{background:#cfe4fb;font-weight:600}
+  .tnode .tw{width:14px;text-align:center;color:#555;font-size:10px;flex:none}
+  .tchildren{margin-left:16px;border-left:1px dotted #c3cfdd;padding-left:2px}
+  /* ── panes ── */
+  .panes{display:grid;grid-template-columns:1.25fr 1fr;min-width:0;min-height:0}
+  .pane{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}
+  .pane.left{border-right:2px solid #9db3c9}
+  .panehead{display:flex;align-items:center;gap:5px;background:linear-gradient(#fdfdfd,#e9eef5);border-bottom:1px solid #c9d3e0;padding:3px 6px;font-weight:600;white-space:nowrap;overflow:hidden;flex:none}
+  .panehead .pico{color:#7a3cff}
+  .panehead .title{overflow:hidden;text-overflow:ellipsis}
+  /* mini toolbar แบบ Windows 11: Sort ▾ · View ▾ · … ── โหมดปัจจุบัน */
+  .pbar{display:flex;align-items:center;gap:2px;background:#f7f9fc;border-bottom:1px solid #dde5ef;padding:2px 6px;flex:none}
+  .pbar button{border:1px solid transparent;background:transparent;border-radius:3px;padding:2px 8px;cursor:pointer;font-family:inherit;font-size:12px;color:#222}
+  .pbar button:hover{background:#e3eefc;border-color:#b9d4f5}
+  .pbar .mode{margin-left:auto;color:#555;display:flex;gap:5px;align-items:center;padding-right:2px}
+  /* tabs รายบาน */
+  .tabsbar{display:flex;align-items:flex-end;gap:2px;background:#e9eef5;border-bottom:1px solid #b8c4d4;padding:3px 4px 0;flex:none;overflow-x:auto}
+  .tab{background:#dbe4ef;border:1px solid #aebfd4;border-bottom:0;border-radius:4px 4px 0 0;padding:3px 8px 3px 10px;cursor:pointer;display:flex;gap:6px;align-items:center;white-space:nowrap;color:#33465e;font-size:12px}
+  .tab:hover{background:#eef4fc}
+  .tab.on{background:#fff;font-weight:600;color:#111;border-bottom:1px solid #fff;margin-bottom:-1px;padding-bottom:4px}
+  .tab .x{color:#777;border:0;background:transparent;cursor:pointer;padding:0 2px;font-size:11px;border-radius:2px}
+  .tab .x:hover{background:#f3c1c1;color:#900}
+  .tabnew{border:1px solid #aebfd4;background:#eef4fc;border-bottom:0;border-radius:4px 4px 0 0;width:26px;height:24px;cursor:pointer;font-size:14px;line-height:1;color:#245}
+  .tabnew:hover{background:#dbeafe}
+  .panebody{display:flex;flex:1;min-height:0}
+  .scroll{overflow:auto;flex:1;min-width:0;background:#fff}
+  .sidepane{width:196px;flex:none;border-left:1px solid #d5dde8;background:#f8fafc;overflow:auto;padding:10px;font-size:12px}
+  .sidepane h4{margin:0 0 8px;font-size:12.5px}
+  .sidepane .kv{display:grid;grid-template-columns:62px 1fr;row-gap:5px}
+  .sidepane .k{color:#777}
+  .sidepane .v{word-break:break-all}
+  .sidepane .bigprev{height:118px;border:1px solid #ccd6e3;border-radius:4px;background:linear-gradient(150deg,#2e6b4f,#7fb069);display:flex;align-items:center;justify-content:center;font-size:56px;margin-bottom:10px}
+  .sidepane .bigprev.folder{background:linear-gradient(150deg,#f6d365,#e8a33d)}
+  .sidepane .bigprev.doc{background:linear-gradient(150deg,#eef2f7,#cfd9e6)}
+  /* ── details table ── */
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  thead th{position:sticky;top:0;background:#f2f5f9;border-bottom:1px solid #c9d3e0;border-right:1px solid #e1e7ef;font-weight:600;text-align:left;padding:3px 6px;cursor:pointer;white-space:nowrap;z-index:1}
+  thead th.r{text-align:right}
+  tbody td{padding:1.5px 6px;white-space:nowrap;border-right:1px solid #f0f3f7}
+  td.r{text-align:right}
+  td.dim{color:#888}
+  .item{cursor:pointer}
+  tr.item:hover td,.rowitem:hover{background:#eaf2fd}
+  tr.item.sel td{background:#d3e6fb}
+  .item.sel{background:#d3e6fb!important}
+  .fic{display:inline-block;width:17px;text-align:center;margin-right:4px;font-size:13px;vertical-align:-2px}
+  .empty{padding:16px;color:#888}
+  /* ── list / content ── */
+  .rowitem{display:flex;align-items:center;gap:9px;padding:3px 8px;border-bottom:1px solid #f0f3f7}
+  .rowitem .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .view-content .rowitem{align-items:flex-start;padding:7px 10px}
+  .view-content .fic{font-size:30px;width:38px}
+  .view-content .meta{color:#888;font-size:11px}
+  .view-content .nm{font-weight:600;white-space:normal}
+  /* ── tiles + icons grid ── */
+  .gridwrap{display:grid;gap:4px;padding:8px}
+  .view-tiles .gridwrap{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}
+  .view-small .gridwrap{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+  .view-medium .gridwrap{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+  .view-large .gridwrap{grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}
+  .view-xlarge .gridwrap{grid-template-columns:repeat(auto-fill,minmax(186px,1fr))}
+  .tile{border:1px solid transparent;border-radius:4px;padding:6px;display:flex;gap:9px;align-items:center;min-width:0}
+  .tile:hover{background:#eaf2fd}
+  .tile .nm{word-break:break-word}
+  .tile .meta{color:#888;font-size:11px}
+  .view-tiles .fic{font-size:34px;width:42px}
+  .card{border:1px solid transparent;border-radius:4px;padding:8px 4px 6px;text-align:center;min-width:0}
+  .card:hover{background:#eaf2fd}
+  .card .nm{word-break:break-word;margin-top:5px;font-size:12px}
+  .card .fic{display:block;width:auto;margin:0 auto}
+  .view-small .fic{font-size:17px}
+  .view-small .card{display:flex;align-items:center;gap:6px;text-align:left;padding:4px}
+  .view-small .card .nm{margin-top:0}
+  .view-medium .fic{font-size:46px;line-height:1.1}
+  .view-large .fic{font-size:84px;line-height:1.1}
+  .view-xlarge .fic{font-size:122px;line-height:1.1}
+  .thumb{display:inline-flex;align-items:center;justify-content:center;border-radius:3px;color:#fff;background:linear-gradient(145deg,#2e6b4f,#79a856);border:1px solid rgba(0,0,0,.18)}
+  .thumb::after{content:"▶";font-size:.5em;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .view-medium .thumb,.view-tiles .thumb{width:52px;height:36px;font-size:34px}
+  .view-large .thumb{width:118px;height:76px;font-size:64px}
+  .view-xlarge .thumb{width:158px;height:100px;font-size:96px}
+  /* status */
+  .status{display:flex;background:#eef1f5;border-top:1px solid #b8c4d4;font-size:11.5px;flex:none}
+  .status .c{padding:3px 10px;border-right:1px solid #ccd6e3;white-space:nowrap}
+  .status .c.grow{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .status .c:last-child{border-right:0}
+  /* ── dropdown menus (View / Sort / Show) ── */
+  .menu{position:fixed;z-index:20;background:rgba(255,255,255,.97);border:1px solid #d4dbe4;border-radius:8px;box-shadow:0 10px 28px rgba(30,45,70,.28);padding:6px;min-width:238px;font-size:13.5px}
+  .mi{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 6px;border-radius:5px;cursor:pointer;white-space:nowrap;color:#1c2733}
+  .mi:hover{background:#eaf2fd}
+  .mi .dot{width:14px;text-align:center;color:#333;font-size:12px;flex:none}
+  .mi .mi-ic{width:18px;text-align:center;color:#4a5a6c;flex:none;font-size:13px}
+  .mi .arr{margin-left:auto;color:#888;font-size:11px}
+  .mi .chk{margin-left:auto;color:#2b7cd3;font-size:13px}
+  .msep{height:1px;background:#e2e8f0;margin:6px 4px}
+  .submenu{position:absolute;left:calc(100% - 4px);top:-6px;background:rgba(255,255,255,.98);border:1px solid #d4dbe4;border-radius:8px;box-shadow:0 10px 28px rgba(30,45,70,.28);padding:6px;min-width:222px}
+  .has-sub{position:relative}
+  .hidden{display:none!important}
+  /* toast + badge */
+  #toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,20px);background:#24344a;color:#fff;padding:9px 16px;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;font-size:12.5px;max-width:86vw;text-align:center;z-index:30}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .badge{position:fixed;right:10px;top:150px;background:#fff3cd;border:1px solid #e3c96a;color:#6b5800;border-radius:4px;padding:5px 9px;font-size:11px;z-index:15;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  /* ── modal (Copy/Move + About) ── */
+  .modalwrap{position:fixed;inset:0;background:rgba(20,35,55,.38);display:flex;align-items:center;justify-content:center;z-index:40}
+  .modal{background:#fff;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.35);width:min(480px,92vw);max-height:88vh;overflow:auto}
+  .modal .mhead{display:flex;align-items:center;gap:8px;background:linear-gradient(#fdfdfd,#e9eef5);border-bottom:1px solid #c9d3e0;border-radius:8px 8px 0 0;padding:10px 14px;font-weight:700;font-size:14px}
+  .modal .mbody{padding:13px 16px;font-size:12.5px}
+  .modal .mfoot{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #dfe6ef;padding:11px 14px;background:#f7f9fc;border-radius:0 0 8px 8px}
+  .mbtn{border:1px solid #9db3c9;background:#fff;border-radius:4px;padding:6px 16px;cursor:pointer;font-family:inherit;font-size:12.5px}
+  .mbtn:hover{background:#eaf2fd}
+  .mbtn.primary{background:#2b7cd3;border-color:#1f6fc0;color:#fff;font-weight:600}
+  .mbtn.primary:hover{background:#1f6fc0}
+  .mbtn.danger{background:#c0392b;border-color:#96281b;color:#fff;font-weight:600}
+  .dest{display:flex;gap:8px;align-items:flex-start;border:1px solid #d5dde8;border-radius:5px;padding:8px 10px;margin-top:7px;cursor:pointer}
+  .dest:hover{background:#eaf2fd}
+  .dest.on{border-color:#2b7cd3;background:#e3eefc}
+  .dest .dt{font-weight:600}
+  .dest .dp{color:#777;font-size:11px;word-break:break-all}
+  .aboutlogo{font-size:40px;text-align:center;margin:2px 0 4px}
+  .aboutver{text-align:center;color:#555}
+  /* ── ธีมสี (Theme) — ตัวแปรสีกลาง เปลี่ยนชุดเดียวทั้งโปรแกรม ── */
+  :root{--tx:#222;--panel:#fff;--soft:#f2f5f9;--head1:#fdfdfd;--head2:#e9eef5;--bar:#eef1f5;--bd:#c9d3e0;--sel:#d3e6fb;--hov:#eaf2fd;--accent:#2b7cd3;--accent2:#1f6fc0;--tree:#f7f9fc;--tab:#dbe4ef;--muted:#666}
+  :root[data-theme=dark]{--tx:#e6edf5;--panel:#1e2732;--soft:#26313f;--head1:#2b3644;--head2:#222b38;--bar:#232d3a;--bd:#43536a;--sel:#2f5d8f;--hov:#2b3d55;--accent:#3d8bdb;--accent2:#2b6cb0;--tree:#212b38;--tab:#2c394a;--muted:#9fb0c3}
+  :root[data-theme=green]{--sel:#cdeccb;--hov:#e4f5e0;--accent:#3d8b4f;--accent2:#2e7d46;--head2:#e6f2e7;--tree:#f2f8f2;--tab:#d3e8d5;--bd:#b6d2ba}
+  :root[data-theme=purple]{--sel:#e2d4f8;--hov:#f0e8fc;--accent:#7c4dbd;--accent2:#5e35a8;--head2:#efe8fa;--tree:#f8f5fd;--tab:#e0d2f5;--bd:#cbb8e8}
+  :root[data-theme=sunset]{--sel:#fde3c2;--hov:#fff0da;--accent:#e07b2a;--accent2:#c45f16;--head2:#fdf0e1;--tree:#fdf8f1;--tab:#f7ddbd;--bd:#eacfa8}
+  body{color:var(--tx)}
+  .titlebar{background:linear-gradient(var(--accent),var(--accent2))}
+  .menubar{background:var(--head2);color:var(--tx);border-bottom-color:var(--bd)}
+  .menubar span.on{background:var(--accent)}
+  .ribbon{background:linear-gradient(var(--head1),var(--soft));border-bottom-color:var(--bd)}
+  .grp{border-right-color:var(--bd)} .grp .cap{color:var(--muted)}
+  .rbtn{color:var(--tx)} .rbtn:hover{background:var(--hov);border-color:var(--accent)} .rbtn:active{background:var(--sel)}
+  .addr{background:var(--soft);border-bottom-color:var(--bd)}
+  .addr .path,.addr .sel{background:var(--panel);border-color:var(--bd)}
+  .addr .path input,.addr .sel input{background:transparent;color:var(--tx)}
+  .addr .path button{background:var(--soft);border-left-color:var(--bd);color:var(--tx)}
+  .body{background:var(--panel)}
+  .tree{background:var(--tree);border-right-color:var(--bd);color:var(--tx)}
+  .tnode:hover{background:var(--hov)} .tnode.on{background:var(--sel)}
+  .pane{background:var(--panel);color:var(--tx)} .pane.left{border-right-color:var(--accent)}
+  .panehead{background:linear-gradient(var(--head1),var(--head2));border-bottom-color:var(--bd);color:var(--tx)}
+  .pbar{background:var(--tree);border-bottom-color:var(--bd)}
+  .pbar button{color:var(--tx)} .pbar button:hover{background:var(--hov);border-color:var(--accent)}
+  .pbar .mode{color:var(--muted)}
+  .tabsbar{background:var(--head2);border-bottom-color:var(--bd)}
+  .tab{background:var(--tab);border-color:var(--bd);color:var(--tx)}
+  .tab:hover{background:var(--hov)} .tab.on{background:var(--panel);color:var(--tx)}
+  .tabnew{background:var(--soft);border-color:var(--bd);color:var(--tx)} .tabnew:hover{background:var(--hov)}
+  .scroll{background:var(--panel);color:var(--tx)}
+  .sidepane{background:var(--soft);border-left-color:var(--bd);color:var(--tx)} .sidepane .k{color:var(--muted)}
+  thead th{background:var(--soft);border-bottom-color:var(--bd);border-right-color:var(--bd);color:var(--tx)}
+  tbody td{border-right-color:var(--soft)} td.dim{color:var(--muted)}
+  tr.item:hover td,.rowitem:hover,.tile:hover,.card:hover{background:var(--hov)}
+  tr.item.sel td,.item.sel{background:var(--sel)!important}
+  .rowitem{border-bottom-color:var(--soft)} .tile .meta,.view-content .meta{color:var(--muted)}
+  .status{background:var(--bar);border-top-color:var(--bd);color:var(--tx)} .status .c{border-right-color:var(--bd)}
+  .menu{background:var(--panel);color:var(--tx);border-color:var(--bd)}
+  .mi{color:var(--tx)} .mi:hover{background:var(--hov)} .mi .dot{color:var(--tx)} .mi .mi-ic{color:var(--muted)} .mi .chk{color:var(--accent)}
+  .msep{background:var(--bd)}
+  .submenu{background:var(--panel);border-color:var(--bd)}
+  .modal{background:var(--panel);color:var(--tx)}
+  .modal .mhead{background:linear-gradient(var(--head1),var(--head2));border-bottom-color:var(--bd)}
+  .modal .mfoot{background:var(--soft);border-top-color:var(--bd)}
+  .mbtn{background:var(--panel);border-color:var(--bd);color:var(--tx)} .mbtn:hover{background:var(--hov)}
+  .mbtn.primary{background:var(--accent);border-color:var(--accent2)}
+  .dest{border-color:var(--bd)} .dest:hover{background:var(--hov)} .dest.on{border-color:var(--accent);background:var(--sel)}
+  .dest .dp{color:var(--muted)}
+  .sw{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.25);vertical-align:-3px;margin-right:2px}
+  @media (max-width:980px){ .body{grid-template-columns:168px 1fr} .panes{grid-template-columns:1fr} .pane.right{display:none} .sidepane{display:none!important} .addr .sel{width:170px} }
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <span class="ic">🗂️</span>
+  <span id="titleText">PeeXlorer v1.0.1 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span class="sp"></span>
+  <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
+  <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
+  <button title="ปิด" onclick="demo('ปิด — ตัวอย่างเท่านั้น (ไฟล์นี้ยังไม่ลบ/ไม่แก้ไฟล์จริง)')">✕</button>
+</div>
+
+<nav class="menubar" aria-label="เมนูหลัก">
+  <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
+  <span style="flex:1"></span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▾</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.0.1</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+</nav>
+
+<div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
+  <div class="grp"><div class="btns">
+    <button class="rbtn" onclick="demo('⭐ รายการโปรด — ตัวอย่างเท่านั้น')"><span class="i">★</span>Favorites</button>
+    <button class="rbtn" onclick="demo('🖥️ System — ตัวอย่างเท่านั้น')"><span class="i">🖥️</span>System</button>
+    <button class="rbtn" onclick="demo('⬆️ Parent folder — ตัวอย่างเท่านั้น')"><span class="i">📂</span>Parent</button>
+    <button class="rbtn" onclick="navHist(-1)"><span class="i">⬅️</span>Back</button>
+    <button class="rbtn" onclick="navHist(1)"><span class="i">➡️</span>Forward</button>
+  </div><div class="cap">Browse</div></div>
+
+  <div class="grp"><div class="btns">
+    <button class="rbtn" onclick="actOnSel('วาง (Paste)')"><span class="i">📋</span>Paste</button>
+    <button class="rbtn" onclick="actOnSel('ตัด (Cut)')"><span class="i">✂️</span>Cut</button>
+    <button class="rbtn" onclick="actOnSel('คัดลอก (Copy)')"><span class="i">📄</span>Copy</button>
+    <button class="rbtn" onclick="demo('🆕 New item — ตัวอย่างเท่านั้น')"><span class="i">📁</span>New item</button>
+  </div><div class="cap">Clipboard</div></div>
+
+  <div class="grp"><div class="btns">
+    <button class="rbtn" onclick="openCopyMove('copy')" title="คัดลอกไปบานตรงข้าม (เลือกแท็บปลายทางได้)"><span class="i">📑</span>Copy to</button>
+    <button class="rbtn" onclick="openCopyMove('move')" title="ย้ายไปบานตรงข้าม (เลือกแท็บปลายทางได้)"><span class="i">🚚</span>Move to</button>
+    <button class="rbtn danger" onclick="actOnSel('ลบ (Delete)')"><span class="i">✕</span>Delete</button>
+    <button class="rbtn" onclick="actOnSel('คุณสมบัติ (Properties)')"><span class="i">📝</span>Properties</button>
+    <button class="rbtn" onclick="actOnSel('เปลี่ยนชื่อ (Rename)')"><span class="i">🏷️</span>Rename</button>
+  </div><div class="cap">Organize</div></div>
+
+  <div class="grp"><div class="btns">
+    <button class="rbtn" id="ribbonViews" onclick="openViewMenu(activePane,this)"><span class="i">🪟</span>Panes</button>
+    <button class="rbtn" onclick="openViewMenu(activePane,this)"><span class="i">👁️</span>Views ▾</button>
+    <button class="rbtn" onclick="document.getElementById('filter').focus()"><span class="i">⏷</span>[P] Autofilter</button>
+    <button class="rbtn" onclick="newTab(activePane)"><span class="i">📑</span>Tab +</button>
+    <button class="rbtn" onclick="demo('🌲 Miller — ตัวอย่างเท่านั้น')"><span class="i">🌲</span>[P] Miller</button>
+  </div><div class="cap">View</div></div>
+
+  <div class="grp"><div class="btns">
+    <button class="rbtn" onclick="demo('🔍 Find — พิมพ์ค้นที่ช่อง Select ด้านล่างได้เลย')"><span class="i">🔭</span>Find</button>
+    <button class="rbtn" onclick="demo('⚖️ Compare — ตัวอย่างเท่านั้น')"><span class="i">🧰</span>Compare</button>
+    <button class="rbtn" onclick="demo('[P] Stats — ฟีเจอร์โปร ตัวอย่างเท่านั้น')"><span class="i">📊</span>[P] Stats</button>
+    <button class="rbtn" onclick="demo('[P] Duplicates — ฟีเจอร์โปร ตัวอย่างเท่านั้น')"><span class="i">🖼️</span>[P] Duplicates</button>
+  </div><div class="cap">Tools</div></div>
+</div>
+
+<div class="addr">
+  <div class="path">
+    <input id="pathInput" value="C:\Users\Lenovo\Videos" aria-label="ที่อยู่โฟลเดอร์" onkeydown="if(event.key==='Enter')gotoPath(this.value)">
+    <button title="ประวัติที่อยู่" onclick="demo('ประวัติที่อยู่ — ตัวอย่างเท่านั้น')">▾</button>
+  </div>
+  <button class="go" title="ไปโฟลเดอร์นี้" onclick="gotoPath(document.getElementById('pathInput').value)">➜</button>
+  <div class="sel" title="กรองรายการในบานที่กำลังใช้ — พิมพ์แล้ว Enter">
+    <input id="filter" placeholder="Select — กรองในบานที่เลือก" aria-label="กรองรายการ" oninput="applyFilter()">
+    <button onclick="document.getElementById('filter').value='';applyFilter()" title="ล้างตัวกรอง">✕</button>
+  </div>
+</div>
+
+<div class="body">
+  <aside class="tree" id="tree" aria-label="โครงสร้างโฟลเดอร์"></aside>
+
+  <main class="panes">
+    <!-- ═══ บานซ้าย ═══ -->
+    <section class="pane left" id="paneL" aria-label="บานซ้าย C">
+      <div class="panehead"><span class="pico">▣</span><span>«</span><span class="title" id="titleL">C:\Users\Lenovo\Videos</span></div>
+      <div class="pbar">
+        <button onclick="openSortMenu('L',this)">⇅ Sort ▾</button>
+        <button onclick="openViewMenu('L',this)">👁 View ▾</button>
+        <button onclick="demo('ตัวเลือกอื่น ๆ ของบานซ้าย — ตัวอย่างเท่านั้น')" title="เพิ่มเติม">•••</button>
+        <span class="mode">▤ <span id="modeL">Details</span></span>
+      </div>
+      <div class="tabsbar" id="tabsL"></div>
+      <div class="panebody">
+        <div class="scroll" id="scrollL" tabindex="0"></div>
+        <aside class="sidepane hidden" id="sideL"></aside>
+      </div>
+    </section>
+
+    <!-- ═══ บานขวา ═══ -->
+    <section class="pane right" id="paneR" aria-label="บานขวา F">
+      <div class="panehead"><span class="pico">📁</span><span>«</span><span class="title" id="titleR">F:\…\NEW Project\01-ProInventive\00-Consumer\02-oK\DTC บ.เอส พี เอ็ม อาหารสัตว์จำกัด</span></div>
+      <div class="pbar">
+        <button onclick="openSortMenu('R',this)">⇅ Sort ▾</button>
+        <button onclick="openViewMenu('R',this)">👁 View ▾</button>
+        <button onclick="demo('ตัวเลือกอื่น ๆ ของบานขวา — ตัวอย่างเท่านั้น')" title="เพิ่มเติม">•••</button>
+        <span class="mode">▤ <span id="modeR">Details</span></span>
+      </div>
+      <div class="tabsbar" id="tabsR"></div>
+      <div class="panebody">
+        <div class="scroll" id="scrollR" tabindex="0"></div>
+        <aside class="sidepane hidden" id="sideR"></aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="status">
+  <div class="c" id="stReady">Ready</div>
+  <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
+  <div class="c" id="stCount">0 item(s)</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.0.1 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
+  <div class="c">194.3 GB free (29%)</div>
+</div>
+
+<div class="menu hidden" id="viewMenu" role="menu" aria-label="View"></div>
+<div class="menu hidden" id="sortMenu" role="menu" aria-label="Sort"></div>
+<div class="menu hidden" id="ctxMenu" role="menu" aria-label="เมนูคลิกขวา"></div>
+<div class="menu hidden" id="themeMenu" role="menu" aria-label="ธีมสี"></div>
+<div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
+  <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
+</div>
+<div class="badge">✦ PeeXlorer v1.0.1 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ───────── ข้อมูลตัวอย่าง (คัดจากรูปที่ลุงพีส่ง + ชุดตัวอย่างเสริมสำหรับแท็บอื่น) ───────── */
+const F=(n,e,s,m)=>({name:n,ext:e||'',size:s==null?'':s,mod:m||'',dir:!e});
+const videosData=[
+  F('Resolve Project Backups','',331865,'30/5/2569 5:27:04'),F('CacheClip','',9009044840,'30/5/2569 5:16:58'),
+  F('ProxyMedia','',395842541,'29/5/2569 8:19:09'),F('CARDV','',31620255632,'4/6/2568 23:24:24'),
+  F('Recording 2026-12-12 213417.mp4','mp4',75320837,'12/12/2569 21:31:45'),
+  F('156277-812085336.mp4','mp4',974796,'12/12/2569 14:54:06'),
+  F('Recording 2026-12-10 184336.mp4','mp4',197199090,'10/12/2569 18:43:33'),
+  F('Recording 2026-12-10 134725.mp4','mp4',1493527442,'10/12/2569 13:47:21'),
+  F('Recording 2026-12-10 131643.mp4','mp4',239050626,'10/12/2569 13:16:39'),
+  F('Recording 2026-12-10 131231.mp4','mp4',2410318650,'10/12/2569 13:12:21'),
+  F('Recording 2026-12-06 221945.mp4','mp4',82746141,'6/12/2569 22:19:41'),
+  F('01-map fetcher.mp4','mp4',1281335425,'3/12/2569 8:31:09'),
+  F('ascs-001.mp4','mp4',488644426,'23/11/2569 16:28:19'),
+  F('Recording 2026-11-21 194036.mp4','mp4',109620356,'21/11/2569 19:40:18'),
+  F('Recording 2026-11-21 193645.mp4','mp4',103270085,'21/11/2569 19:36:41'),
+  F('ย้ายรูปปาดอาคาร.mp4','mp4',71863601,'16/11/2569 16:21:05'),
+  F('Recording 2026-11-13 194653.mp4','mp4',84008601,'13/11/2569 19:46:50'),
+  F('Recording 2026-11-13 194315.mp4','mp4',63846624,'13/11/2569 19:43:12'),
+  F('Recording 2026-11-13 194118.mp4','mp4',76250091,'13/11/2569 19:41:15'),
+  F('Recording 2026-11-13 193731.mp4','mp4',55607629,'13/11/2569 19:37:28'),
+  F('Recording 2026-11-13 193519.mp4','mp4',55445918,'13/11/2569 19:35:16'),
+  F('Recording 2026-11-13 190610.mp4','mp4',182382399,'13/11/2569 19:06:06'),
+  F('ASCS 2026-11-01 194914.mp4','mp4',45247347,'1/11/2569 19:48:55'),
+  F('LAO 2026-10-19 110854.mp4','mp4',17878611,'19/10/2569 11:08:50'),
+  F('003-lungpee.mp4','mp4',5088362,'2/10/2569 11:47:05'),
+];
+const dtcData=[
+  F('Site3','',141399035,'11/12/2569'),F('สัญญาใหม่','',103358937,'10/12/2569'),
+  F('ascs','',188312968,'6/12/2569'),F('แบบจาก เล็ก 26-10-2569','',81432618,'4/12/2569'),
+  F('DTC','',295227121,'4/12/2569'),F('แบบจากแพ','',178972824,'4/12/2569'),
+  F('แผนที่โฉนด โดย อ.พี','',20116150,'4/12/2569'),F('ข้อมูล SPM 4','',113353913,'4/12/2569'),
+  F('รวมบิลค่าไฟฟ้า','',202412935,'24/11/2569'),F('ข้อมูลโฉนด รง.4','',1141150,'29/10/2569'),
+  F('เอกสาร บ.ตร.เอ','',938451,'10/10/2569'),F('ใบเสนอราคา 18-09-2569','',1453704,'18/9/2569'),
+  F('ใบเสนอราคา 17-09-2569','',2586588,'15/9/2569'),F('รูปประชุม','',438991,'30/6/2569'),
+  F('สำรวจ','',76657784,'30/6/2569'),
+  F('แผนการติดตั้ง SPM.xlsx','xlsx',60307,'17/8/2569'),
+  F('ข้อมูลเปรียบเทียบค่าพารามิเตอร์แผงโซล่าร์(1).pdf','pdf',195774,'9/8/2569'),
+  F('สรุปจำนวนแผง.xlsx','xlsx',13842,'30/6/2569'),
+  F('GIS Civil & Orthophoto Workspace V1.0.0.html','html',38524,'29/6/2569'),
+];
+const ascsTabData=[
+  F('01-map fetcher.mp4','mp4',1281335425,'3/12/2569 8:31:09'),
+  F('ascs-001.mp4','mp4',488644426,'23/11/2569 16:28:19'),
+  F('ASCS 2026-11-01 194914.mp4','mp4',45247347,'1/11/2569 19:48:55'),
+  F('review_sheets','',24015872,'28/11/2569'),
+  F('voice_library','',8152074,'20/11/2569'),
+  F('kaew_na_ma_clip.mp4','mp4',518804480,'11/12/2569 12:29:08'),
+  F('kaew_na_ma_clip_v2.mp4','mp4',502113792,'11/12/2569 12:31:44'),
+  F('kaew_na_ma_test.png','png',2408448,'11/12/2569 12:28:02'),
+  F('kaew_na_ma_test.blend1','blend1',184320,'11/12/2569 12:27:51'),
+  F('Screenshot 2026-12-11 122908.png','png',3145728,'11/12/2569 12:29:08'),
+  F('Screenshot 2026-12-11 123015.png','png',2936013,'11/12/2569 12:30:15'),
+  F('thumb_male.jpg','jpg',412000,'11/12/2569 12:26:40'),
+  F('thumb2_beauty.jpg','jpg',388100,'11/12/2569 12:26:41'),
+  F('thumb2_kaew.jpg','jpg',401300,'11/12/2569 12:26:41'),
+  F('thumb2_walk.jpg','jpg',395700,'11/12/2569 12:26:42'),
+];
+const desktopData=[
+  F('Desktop','',0,'—'),F('Downloads','',0,'—'),F('Documents','',0,'—'),
+  F('01-ProInventive','',0,'—'),F('01-on progress','',0,'—'),F('Ai','',0,'—'),
+  F('data','',0,'—'),F('01-slc','',0,'—'),F('readme.txt','txt',2048,'1/12/2569 9:00:00'),
+];
+const site3Data=[
+  F('แบบแปลน Site3.pdf','pdf',2841600,'10/12/2569'),F('รูปถ่ายหน้างาน','',45219840,'9/12/2569'),
+  F('ตารางแผง Site3.xlsx','xlsx',92160,'8/12/2569'),F('BOQ Site3.xlsx','xlsx',156000,'7/12/2569'),
+];
+const contractData=[
+  F('สัญญาจ้างติดตั้ง.pdf','pdf',524288,'9/12/2569'),F('ภาคผนวก ก.pdf','pdf',262144,'9/12/2569'),
+  F('สำเนาบัตรประชาชน.pdf','pdf',131072,'5/12/2569'),F('โฉนดที่ดิน.pdf','pdf',314572,'4/12/2569'),
+];
+const treeData=[
+  {n:'Desktop',i:'📁'},{n:'Downloads',i:'⬇️'},{n:'Documents',i:'📁'},{n:'01-slc',i:'📁'},
+  {n:'00-อ.พี',i:'📁'},{n:'data',i:'📁'},{n:'Ai',i:'📁'},{n:'01-ProInventive',i:'📁'},{n:'01-on progress',i:'📁'},
+  {n:'Desktop',i:'🖥️',kids:[
+    {n:'Home',i:'🏠'},{n:'Gallery',i:'🖼️'},{n:'Desktop',i:'🖥️'},{n:'Documents',i:'📄'},
+    {n:'Pictures',i:'🌄'},{n:'พีระพงษ์ - Personal',i:'☁️'},{n:'CTR-L81',i:'💻'},
+    {n:'Downloads',i:'⬇️'},{n:'Music',i:'🎵'},
+    {n:'Videos',i:'🎬',on:true,kids:[
+      {n:'.gallery',i:'📁'},{n:'3DPVs',i:'📁'},{n:'AnyDesk',i:'📁'},{n:'ASCS',i:'📁'},
+      {n:'BlueStacks-Nougat32',i:'📁'},{n:'CacheClip',i:'📁'},{n:'Captures',i:'📁'},
+      {n:'CARDV',i:'📁'},{n:'Free AI',i:'📁'},{n:'ProxyMedia',i:'📁'},
+      {n:'Resolve Project Backups',i:'📁'},{n:'RustDesk',i:'📁'},{n:'Screen Recordings',i:'📁'},{n:'ลุงพี 4.0',i:'📁'},
+    ]},
+  ]},
+];
+
+/* ───────── สถานะต่อบาน: แท็บของตัวเอง + โหมด View ของตัวเอง ───────── */
+let tabSeq=0;
+const PRESETS={
+  videos:{title:'Videos @ C:\\',path:'C:\\Users\\Lenovo\\Videos',items:videosData},
+  desktop:{title:'Desktop @ C:\\',path:'C:\\Users\\Lenovo\\Desktop',items:desktopData},
+  dtc:{title:'DTC @ F:\\',path:'F:\\…\\02-oK\\DTC บ.เอส พี เอ็ม อาหารสัตว์จำกัด',items:dtcData},
+  ascs:{title:'ascs @ F:\\',path:'F:\\…\\DTC\\ascs',items:ascsTabData},
+  site3:{title:'Site3 @ F:\\',path:'F:\\…\\DTC\\Site3',items:site3Data},
+  contract:{title:'สัญญาใหม่ @ F:\\',path:'F:\\…\\DTC\\สัญญาใหม่',items:contractData},
+};
+function makeTab(preset,title,path,items){
+  /* clone ทั้งรายการและตัวไฟล์ — แต่ละแท็บเป็นอิสระ: copy/move ในแท็บหนึ่งไม่กระทบแท็บอื่นที่มาจากชุดเดียวกัน */
+  const src=(items||PRESETS[preset].items).map(r=>({...r}));
+  return {id:++tabSeq,preset,title:title||PRESETS[preset].title,path:path||PRESETS[preset].path,items:src};
+}
+const panes={
+  L:{tabs:[makeTab('videos'),makeTab('ascs','ASCS @ C:\\','C:\\Users\\Lenovo\\Videos\\ASCS',ascsTabData)],active:1,
+     view:'details',sidePane:'details',showExt:true,showPath:true,sort:{k:null,d:1},selected:null},
+  R:{tabs:[makeTab('dtc'),makeTab('ascs')],active:1,
+     view:'details',sidePane:'details',showExt:true,showPath:true,sort:{k:null,d:1},selected:null},
+};
+let activePane='L';
+const VIEW_LABELS={'xlarge':'Extra large icons','large':'Large icons','medium':'Medium icons','small':'Small icons',list:'List',details:'Details',tiles:'Tiles',content:'Content'};
+const VIEW_ICONS={'xlarge':'▣','large':'▣','medium':'▣','small':'⊞',list:'☰',details:'☰',tiles:'▦',content:'☰'};
+
+const fmt=n=>(n===''||n==null)?'':Number(n).toLocaleString('en-US');
+const iconFor=r=>r.dir?'📁':({mp4:'🎞️',png:'🖼️',jpg:'🖼️',xlsx:'🟩',pdf:'📕',html:'🌐',txt:'📄',blend1:'🧊'}[r.ext]||'📄');
+const typeName=r=>r.dir?'โฟลเดอร์ไฟล์':(r.ext.toUpperCase()+' ไฟล์');
+function dispName(side,r){
+  if(panes[side].showExt||r.dir||!r.ext) return r.name;
+  return r.name.replace(new RegExp('\\.'+r.ext.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'),'');
+}
+function activeTab(side){const p=panes[side];return p.tabs[p.active]||p.tabs[0];}
+function sortedItems(side){
+  const p=panes[side]; let items=activeTab(side).items.slice();
+  const q=(side===activePane?(document.getElementById('filter').value||'').trim().toLowerCase():'');
+  if(q) items=items.filter(r=>r.name.toLowerCase().includes(q));
+  const st=p.sort;
+  if(st.k) items.sort((a,b)=>{
+    const x=a[st.k],y=b[st.k];
+    return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'th'))*st.d;
+  });
+  return items;
+}
+
+/* ───────── แท็บรายบาน ───────── */
+function renderTabs(side){
+  const p=panes[side], bar=document.getElementById('tabs'+side);
+  bar.innerHTML=p.tabs.map((t,i)=>`
+    <div class="tab ${i===p.active?'on':''}" data-i="${i}" tabindex="0" role="tab" aria-selected="${i===p.active}">
+      <span>${side==='L'?'▣':'📁'}</span>
+      <span>${t.title}</span>
+      <button class="x" data-close="${i}" title="ปิดแท็บนี้" aria-label="ปิดแท็บ ${t.title}">✕</button>
+    </div>`).join('')+
+    `<button class="tabnew" onclick="newTab('${side}')" title="เปิดแท็บใหม่ในบาน${side==='L'?'ซ้าย':'ขวา'}">＋</button>`;
+  bar.querySelectorAll('.tab').forEach(el=>{
+    const i=+el.dataset.i;
+    const act=()=>{panes[side].active=i;render(side);syncHeader(side);};
+    el.addEventListener('click',e=>{if(!e.target.dataset.close)act();});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter')act();});
+  });
+  bar.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation(); closeTab(side,+b.dataset.close);
+  }));
+}
+function newTab(side){
+  const p=panes[side];
+  const t=side==='L'?makeTab('desktop','แท็บใหม่ @ C:\\','C:\\Users\\Lenovo\\Desktop')
+                    :makeTab('contract','แท็บใหม่ @ F:\\','F:\\…\\DTC\\สัญญาใหม่');
+  p.tabs.push(t); p.active=p.tabs.length-1; p.selected=null;
+  render(side); syncHeader(side);
+  demo(`📑 เปิดแท็บใหม่ "${t.title}" ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว — แท็บเดิมยังอยู่ครบ สลับไปมาได้`);
+}
+function closeTab(side,i){
+  const p=panes[side];
+  if(p.tabs.length<=1){demo('เหลือแท็บเดียวแล้ว ปิดไม่ได้ — กด ＋ เพื่อเปิดแท็บเพิ่มก่อน');return;}
+  const closed=p.tabs.splice(i,1)[0];
+  if(p.active>=p.tabs.length)p.active=p.tabs.length-1;
+  else if(i<p.active)p.active--;
+  p.selected=null; render(side); syncHeader(side);
+  demo(`ปิดแท็บ "${closed.title}" แล้ว — ตัวอย่างเท่านั้น ไม่กระทบไฟล์จริง`);
+}
+function syncHeader(side){
+  const t=activeTab(side);
+  document.getElementById('title'+side).textContent='« '+t.path;
+  document.getElementById('mode'+side).textContent=VIEW_LABELS[panes[side].view];
+  if(side==='L'){document.getElementById('pathInput').value=t.path;}
+  updateTitlebar();
+}
+function updateTitlebar(){
+  const L=activeTab('L'),R=activeTab('R');
+  document.getElementById('titleText').textContent=
+    `PeeXlorer v1.0.1 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+}
+
+/* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
+function iconHTML(side,r,big){
+  if(r.ext==='mp4') return `<span class="thumb ${big?'fic':''}" style="${big?'':''}">${big?'':'🎞️'}</span>`;
+  return `<span class="fic">${iconFor(r)}</span>`;
+}
+function render(side){
+  const p=panes[side], box=document.getElementById('scroll'+side);
+  renderTabs(side);
+  const items=sortedItems(side);
+  const v=p.view;
+  box.className='scroll view-'+ (v==='xlarge'?'xlarge':v);
+  let html='';
+  if(!items.length){
+    html='<div class="empty">ไม่มีรายการตรงกับเงื่อนไข<br><span style="font-size:11px">ลองล้างช่อง Select หรือสลับแท็บอื่น</span></div>';
+  } else if(v==='details'){
+    const st=p.sort;
+    const th=(k,label,cls='')=>`<th class="${cls}" data-k="${k}" tabindex="0">${label}${st.k===k?(st.d>0?' ▾':' ▴'):''}</th>`;
+    html=`<table><thead><tr>${th('name','Name')}${p.showExt?th('ext','Extension'):''}${th('size','Size','r')}${th('mod','Modified')}</tr></thead><tbody>${
+      items.map(r=>`<tr class="item ${p.selected===r?'sel':''}" tabindex="0" data-name="${r.name.replace(/"/g,'&quot;')}">
+        <td><span class="fic">${iconFor(r)==='🎞️'?'🎞️':iconFor(r)}</span>${dispName(side,r)}</td>
+        ${p.showExt?`<td class="dim">${r.ext}</td>`:''}<td class="r">${fmt(r.size)}</td><td class="dim">${r.mod}</td></tr>`).join('')
+    }</tbody></table>`;
+  } else if(v==='list'){
+    html=items.map(r=>`<div class="rowitem item ${p.selected===r?'sel':''}" tabindex="0" data-name="${r.name.replace(/"/g,'&quot;')}"><span class="fic">${iconFor(r)}</span><span class="nm">${dispName(side,r)}</span></div>`).join('');
+  } else if(v==='content'){
+    html=items.map(r=>`<div class="rowitem item ${p.selected===r?'sel':''}" tabindex="0" data-name="${r.name.replace(/"/g,'&quot;')}">
+      <span class="fic">${iconFor(r)}</span>
+      <span style="min-width:0"><span class="nm">${dispName(side,r)}</span><br>
+      <span class="meta">${typeName(r)} · ${fmt(r.size)}${r.size?' ไบต์':''} · แก้ไขล่าสุด ${r.mod||'—'}</span></span></div>`).join('');
+  } else if(v==='tiles'){
+    html=`<div class="gridwrap">${items.map(r=>`<div class="tile item ${p.selected===r?'sel':''}" tabindex="0" data-name="${r.name.replace(/"/g,'&quot;')}">
+      ${iconHTML(side,r,true)}
+      <span style="min-width:0"><span class="nm">${dispName(side,r)}</span><br><span class="meta">${typeName(r)} · ${fmt(r.size)}${r.size?' ไบต์':''}</span></span></div>`).join('')}</div>`;
+  } else { /* small / medium / large / xlarge */
+    html=`<div class="gridwrap">${items.map(r=>`<div class="card item ${p.selected===r?'sel':''}" tabindex="0" data-name="${r.name.replace(/"/g,'&quot;')}">
+      ${iconHTML(side,r,true)}<div class="nm">${dispName(side,r)}</div></div>`).join('')}</div>`;
+  }
+  box.innerHTML=html;
+  /* header sort (details) */
+  box.querySelectorAll('th[data-k]').forEach(h=>{
+    const go=()=>{const k=h.dataset.k;
+      if(p.sort.k===k)p.sort.d*=-1; else p.sort={k,d:1};
+      render(side);};
+    h.addEventListener('click',go);
+    h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  /* เลือก / เปิด */
+  box.querySelectorAll('.item').forEach(el=>{
+    const item=activeTab(side).items.find(r=>r.name===el.dataset.name);
+    const pick=()=>selectItem(side,item);
+    el.addEventListener('click',()=>{activePane=side;pick();});
+    el.addEventListener('dblclick',()=>{activePane=side;pick();openItem(side,item);});
+    el.addEventListener('contextmenu',e=>{e.preventDefault();activePane=side;pick();openCtxMenu(side,item,e.clientX,e.clientY);});
+    el.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){pick();openItem(side,item);}
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();
+        const rows=[...box.querySelectorAll('.item')];const i=rows.indexOf(el);
+        const d=(e.key==='ArrowDown'||e.key==='ArrowRight')?1:-1;
+        const nxt=rows[i+d]; if(nxt){nxt.focus();nxt.click();}}
+    });
+  });
+  renderSidePane(side);
+  if(side===activePane) document.getElementById('stCount').textContent=items.length+' item(s) — บาน'+(side==='L'?'ซ้าย':'ขวา');
+}
+function selectItem(side,item){
+  panes[side].selected=item;
+  document.getElementById('scroll'+side).querySelectorAll('.item.sel').forEach(x=>x.classList.remove('sel'));
+  const el=[...document.getElementById('scroll'+side).querySelectorAll('.item')].find(x=>x.dataset.name===item.name);
+  if(el)el.classList.add('sel');
+  document.getElementById('stSel').textContent=`file: ${fmt(item.size)}${item.size?' b;':''} Modified ${item.mod} · ${item.name}  (บาน${side==='L'?'ซ้าย':'ขวา'} · แท็บ ${activeTab(side).title})`;
+  document.getElementById('stReady').textContent='Selected';
+  renderSidePane(side);
+}
+function renderSidePane(side){
+  const p=panes[side], el=document.getElementById('side'+side);
+  if(!p.sidePane){el.classList.add('hidden');el.innerHTML='';return;}
+  el.classList.remove('hidden');
+  const r=p.selected;
+  if(p.sidePane==='preview'){
+    const cls=!r?'doc':r.dir?'folder':(r.ext==='mp4'||r.ext==='png'||r.ext==='jpg')?'':'doc';
+    el.innerHTML=`<h4>👁️ Preview pane</h4>
+      <div class="bigprev ${cls}">${!r?'📄':r.ext==='mp4'?'▶️':iconFor(r)}</div>
+      ${r?`<div class="kv"><span class="k">ชื่อ</span><span class="v">${r.name}</span>
+        <span class="k">ประเภท</span><span class="v">${typeName(r)}</span>
+        <span class="k">ขนาด</span><span class="v">${r.size?fmt(r.size)+' ไบต์':'—'}</span>
+        <span class="k">แก้ไขล่าสุด</span><span class="v">${r.mod||'—'}</span></div>`
+        :'<div style="color:#888">คลิกเลือกไฟล์ในบานนี้<br>เพื่อดูตัวอย่าง</div>'}`;
+  } else {
+    el.innerHTML=`<h4>▤ Details pane</h4>
+      ${r?`<div class="kv"><span class="k">ชื่อ</span><span class="v">${r.name}</span>
+        <span class="k">ประเภท</span><span class="v">${typeName(r)}</span>
+        <span class="k">ขนาด</span><span class="v">${r.size?fmt(r.size)+' ไบต์':'—'}</span>
+        <span class="k">แก้ไขล่าสุด</span><span class="v">${r.mod||'—'}</span>
+        <span class="k">ที่อยู่</span><span class="v">${activeTab(side).path}</span>
+        <span class="k">แท็บ</span><span class="v">${activeTab(side).title}</span>
+        <span class="k">มุมมอง</span><span class="v">${VIEW_LABELS[p.view]}</span></div>`
+        :'<div style="color:#888">คลิกเลือกไฟล์ในบานนี้<br>เพื่อดูรายละเอียด</div>'}`;
+  }
+}
+function openItem(side,item){
+  if(item.dir){
+    const p=panes[side];
+    /* โฟลเดอร์ที่มีชุดตัวอย่างรองรับ → เปิดเป็นแท็บใหม่ในบานเดียวกัน */
+    const map={'ascs':'ascs','site3':'site3','สัญญาใหม่':'contract','Videos':'videos','Desktop':'desktop'};
+    const key=map[item.name]||Object.keys(map).find(k=>item.name.toLowerCase()===k.toLowerCase());
+    if(key){const t=makeTab(key);p.tabs.push(t);p.active=p.tabs.length-1;p.selected=null;render(side);syncHeader(side);
+      demo(`📂 เปิดโฟลเดอร์ "${item.name}" เป็นแท็บใหม่ในบาน${side==='L'?'ซ้าย':'ขวา'} — ตัวอย่างเท่านั้น`);return;}
+    demo(`📂 โฟลเดอร์ "${item.name}" — ตัวอย่างเท่านั้น ยังไม่มีชุดไฟล์ข้างใน`);
+  } else demo(`▶️ เปิดไฟล์ "${item.name}" — ตัวอย่างเท่านั้น ไม่ได้เปิดไฟล์จริง`);
+}
+
+/* ───────── Modal กลาง (Copy/Move + About) ───────── */
+const modalWrap=document.getElementById('modalWrap');
+function showModal(head,body,foot){
+  document.getElementById('modalHead').innerHTML=head;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalFoot').innerHTML=foot;
+  modalWrap.classList.remove('hidden');
+  const b=modalWrap.querySelector('.primary')||modalWrap.querySelector('button'); if(b)b.focus();
+}
+function closeModal(){modalWrap.classList.add('hidden');}
+modalWrap.addEventListener('click',e=>{if(e.target===modalWrap)closeModal();});
+
+/* ───────── Copy to / Move to ข้ามบาน (ซ้าย↔ขวา) ─────────
+   ทำงานบนข้อมูลในหน่วยความจำของตัวอย่างเท่านั้น — ไม่แตะไฟล์จริงในเครื่อง
+   เลือกได้: คัดลอก (ต้นฉบับยังอยู่) หรือ ย้าย (ต้นฉบับหายจากบานเดิม) และเลือกแท็บปลายทางในบานตรงข้าม */
+function uniqueName(items,item){
+  if(!items.some(r=>r.name===item.name))return item.name;
+  const base=item.dir?item.name:item.name.replace(new RegExp('\\.'+item.ext.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'),'');
+  const suf=item.dir?'':'.'+item.ext;
+  for(let i=1;;i++){const n=`${base} (สำเนา ${i})${suf}`;if(!items.some(r=>r.name===n))return n;}
+}
+function openCopyMove(mode){
+  const src=activePane, dst=src==='L'?'R':'L';
+  const item=panes[src].selected;
+  if(!item){demo(`⚠️ ยังไม่มีรายการที่เลือก — คลิกไฟล์/โฟลเดอร์ในบาน${src==='L'?'ซ้าย':'ขวา'}ก่อน แล้วกด ${mode==='copy'?'Copy to':'Move to'}`);return;}
+  const srcTab=activeTab(src), dp=panes[dst];
+  const isCopy=mode==='copy';
+  showModal(
+    `<span>${isCopy?'📑':'🚚'}</span> ${isCopy?'Copy to':'Move to'} — ${isCopy?'คัดลอก':'ย้าย'}ไปบาน${dst==='L'?'ซ้าย':'ขวา'}`,
+    `<div style="color:#555">${isCopy?'คัดลอก':'ย้าย'}รายการนี้:</div>
+     <div style="font-weight:700;font-size:13.5px;margin:3px 0 2px">${iconFor(item)} ${item.name}</div>
+     <div style="color:#777">${typeName(item)} · ${item.size?fmt(item.size)+' ไบต์':'—'} · จากแท็บ “${srcTab.title}” (${srcTab.path})</div>
+     <div style="margin-top:12px;font-weight:600">เลือกแท็บปลายทางในบาน${dst==='L'?'ซ้าย':'ขวา'}:</div>
+     <div id="destList">${dp.tabs.map((t,i)=>`
+       <label class="dest ${i===dp.active?'on':''}" data-dest="${i}">
+         <input type="radio" name="destTab" value="${i}" ${i===dp.active?'checked':''} style="margin-top:3px">
+         <span><span class="dt">${t.title}</span><br><span class="dp">${t.path} · ${t.items.length} รายการ</span></span>
+       </label>`).join('')}</div>
+     <div style="margin-top:10px;color:#888;font-size:11.5px">✦ ตัวอย่างนี้ทำในหน่วยความจำเท่านั้น — ไม่แตะไฟล์จริงในเครื่อง · ${isCopy?'ต้นฉบับยังอยู่ในบานเดิม':'ย้ายแล้วต้นฉบับจะหายจากบานเดิม'}</div>`,
+    `<button class="mbtn" onclick="closeModal()">ยกเลิก</button>
+     <button class="mbtn ${isCopy?'primary':'danger'}" id="cmConfirm">${isCopy?'📑 คัดลอกเลย':'🚚 ย้ายเลย'}</button>`
+  );
+  modalWrap.querySelectorAll('.dest').forEach(d=>d.addEventListener('click',()=>{
+    modalWrap.querySelectorAll('.dest').forEach(x=>x.classList.remove('on'));
+    d.classList.add('on'); d.querySelector('input').checked=true;
+  }));
+  document.getElementById('cmConfirm').addEventListener('click',()=>{
+    const sel=modalWrap.querySelector('input[name="destTab"]:checked');
+    doCopyMove(mode,src,dst,item,sel?+sel.value:dp.active);
+  });
+}
+function doCopyMove(mode,src,dst,item,destIdx){
+  const isCopy=mode==='copy';
+  const srcTab=activeTab(src), dstTab=panes[dst].tabs[destIdx];
+  let destItem={...item, name:uniqueName(dstTab.items,item)};
+  dstTab.items.push(destItem);
+  if(!isCopy){
+    const i=srcTab.items.indexOf(item);
+    if(i>=0)srcTab.items.splice(i,1);
+    panes[src].selected=null;
+  }
+  closeModal();
+  render(src); render(dst); syncHeader(src); syncHeader(dst);
+  activePane=dst; panes[dst].selected=destItem; selectItem(dst,destItem);
+  demo(`${isCopy?'📑 คัดลอก':'🚚 ย้าย'} “${item.name}” จากบาน${src==='L'?'ซ้าย':'ขวา'} (“${srcTab.title}”) ไปบาน${dst==='L'?'ซ้าย':'ขวา'} (“${dstTab.title}”) แล้ว${destItem.name!==item.name?' · ชื่อซ้ำจึงตั้งชื่อใหม่เป็น “'+destItem.name+'”':''} — ตัวอย่างในหน่วยความจำ ไม่แตะไฟล์จริง`);
+}
+
+/* ───────── เมนูคลิกขวา ───────── */
+const ctxMenu=document.getElementById('ctxMenu');
+function closeMenus2(){ctxMenu.classList.add('hidden');}
+function openCtxMenu(side,item,x,y){
+  closeMenus(); closeMenus2();
+  const other=side==='L'?'ขวา':'ซ้าย';
+  ctxMenu.innerHTML=`
+    <div class="mi" data-act="open"><span class="dot"></span><span class="mi-ic">▶</span>เปิด (Open)</div>
+    <div class="mi" data-act="copy"><span class="dot"></span><span class="mi-ic">📑</span>Copy to — คัดลอกไปบาน${other}</div>
+    <div class="mi" data-act="move"><span class="dot"></span><span class="mi-ic">🚚</span>Move to — ย้ายไปบาน${other}</div>
+    <div class="msep"></div>
+    <div class="mi" data-act="props"><span class="dot"></span><span class="mi-ic">📝</span>คุณสมบัติ (Properties)</div>`;
+  ctxMenu.classList.remove('hidden');
+  ctxMenu.style.left=Math.min(x,innerWidth-ctxMenu.offsetWidth-8)+'px';
+  ctxMenu.style.top=Math.min(y,innerHeight-ctxMenu.offsetHeight-8)+'px';
+  ctxMenu.querySelectorAll('[data-act]').forEach(el=>el.addEventListener('click',()=>{
+    const act=el.dataset.act; closeMenus2();
+    if(act==='open')openItem(side,item);
+    else if(act==='copy')openCopyMove('copy');
+    else if(act==='move')openCopyMove('move');
+    else if(act==='props'){panes[side].sidePane='details';renderSidePane(side);demo(`📝 คุณสมบัติของ “${item.name}” — ดูที่ Details pane ในบาน${side==='L'?'ซ้าย':'ขวา'}`);}
+  }));
+}
+ctxMenu.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ───────── ธีมสี (Theme) ───────── */
+const THEMES=[
+  {id:'blue',label:'น้ำเงิน (ค่าเริ่มต้น)',sw:'#2b7cd3'},
+  {id:'dark',label:'มืด (Dark)',sw:'#26313f'},
+  {id:'green',label:'เขียว',sw:'#3d8b4f'},
+  {id:'purple',label:'ม่วง',sw:'#7c4dbd'},
+  {id:'sunset',label:'ส้มซันเซ็ต',sw:'#e07b2a'},
+];
+const themeMenu=document.getElementById('themeMenu');
+function curTheme(){return document.documentElement.dataset.theme||'blue';}
+function setTheme(id,announce=true){
+  document.documentElement.dataset.theme=id;
+  try{localStorage.setItem('PeeXlorer-theme',id);}catch(e){}
+  if(announce){const t=THEMES.find(x=>x.id===id);demo(`🎨 เปลี่ยนธีมสีเป็น "${t?t.label:id}" แล้ว — จำธีมนี้ไว้ครั้งหน้า`);}
+}
+function openThemeMenu(btn){
+  closeMenus();
+  themeMenu.innerHTML=THEMES.map(t=>
+    `<div class="mi" data-theme="${t.id}" role="menuitem"><span class="dot">${curTheme()===t.id?'•':''}</span><span class="sw" style="background:${t.sw}"></span>${t.label}</div>`).join('');
+  placeMenu(themeMenu,btn);
+  themeMenu.querySelectorAll('[data-theme]').forEach(el=>el.addEventListener('click',()=>{
+    setTheme(el.dataset.theme); closeMenus();
+  }));
+}
+
+/* ───────── About PeeXlorer ───────── */
+const APP={name:'PeeXlorer',version:'1.0.1',created:'13/12/2569',updated:'13/12/2569'};
+function showAbout(){
+  showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
+    `<div class="aboutlogo">🗂️</div>
+     <div style="text-align:center;font-size:18px;font-weight:800">PeeXlorer</div>
+     <div class="aboutver">เวอร์ชัน <b>v${APP.version}</b></div>
+     <div class="kv" style="display:grid;grid-template-columns:110px 1fr;row-gap:7px;margin-top:14px;font-size:13px">
+       <span style="color:#777">เวอร์ชัน (Version)</span><span>v${APP.version}</span>
+       <span style="color:#777">วันที่สร้าง (Created)</span><span>${APP.created}</span>
+       <span style="color:#777">วันที่แก้ไข (Updated)</span><span>${APP.updated}</span>
+       <span style="color:#777">โปรแกรม</span><span>จัดการไฟล์ 2 บาน แท็บหลายแท็บ — ตัวอย่างหน้าตา (Demo)</span>
+     </div>
+     <div style="margin-top:12px;color:#888;font-size:11.5px">หมายเหตุ: ตอนนี้ไฟล์ข้อมูลยังเป็นข้อมูลตัวอย่างในหน่วยความจำ ยังไม่ได้เชื่อมไฟล์จริงในเครื่อง และยังไม่ได้แตะ/ลบ/ย้ายไฟล์ใด ๆ บนดิสก์</div>`,
+    `<button class="mbtn primary" onclick="closeModal()">ตกลง</button>`);
+}
+
+/* ───────── เมนู View (แบบในรูป) ───────── */
+const viewMenu=document.getElementById('viewMenu'), sortMenu=document.getElementById('sortMenu');
+function closeMenus(){viewMenu.classList.add('hidden');sortMenu.classList.add('hidden');if(typeof ctxMenu!=='undefined')ctxMenu.classList.add('hidden');if(typeof themeMenu!=='undefined')themeMenu.classList.add('hidden');}
+function placeMenu(menu,btn){
+  menu.classList.remove('hidden');
+  const r=btn.getBoundingClientRect();
+  let x=Math.min(r.left,innerWidth-menu.offsetWidth-8), y=r.bottom+4;
+  if(y+menu.offsetHeight>innerHeight-6) y=Math.max(6,r.top-menu.offsetHeight-4);
+  menu.style.left=Math.max(6,x)+'px'; menu.style.top=y+'px';
+}
+function openViewMenu(side,btn){
+  activePane=side; closeMenus();
+  const p=panes[side];
+  const dot=v=>`<span class="dot">${p.view===v?'•':''}</span>`;
+  const sdot=v=>`<span class="dot">${p.sidePane===v?'•':''}</span>`;
+  viewMenu.innerHTML=
+    ['xlarge','large','medium','small','list','details','tiles','content'].map(v=>
+      `<div class="mi" data-view="${v}" role="menuitem">${dot(v)}<span class="mi-ic">${VIEW_ICONS[v]}</span>${VIEW_LABELS[v]}</div>`).join('')+
+    `<div class="msep"></div>
+     <div class="mi" data-sidepane="details" role="menuitem">${sdot('details')}<span class="mi-ic">▤</span>Details pane</div>
+     <div class="mi" data-sidepane="preview" role="menuitem">${sdot('preview')}<span class="mi-ic">▤</span>Preview pane</div>
+     <div class="msep"></div>
+     <div class="mi has-sub" id="showItem" role="menuitem"><span class="dot"></span><span class="mi-ic"></span>Show<span class="arr">›</span>
+       <div class="submenu hidden" id="showSub">
+         <div class="mi" data-show="ext"><span class="dot"></span>นามสกุลไฟล์ (File name extensions)<span class="chk">${p.showExt?'✓':''}</span></div>
+         <div class="mi" data-show="path"><span class="dot"></span>ที่อยู่เต็มในแถบชื่อ (File path in title bar)<span class="chk">${p.showPath?'✓':''}</span></div>
+       </div>
+     </div>`;
+  placeMenu(viewMenu,btn);
+  viewMenu.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>{
+    p.view=el.dataset.view; closeMenus(); render(side); syncHeader(side);
+    demo(`👁 บาน${side==='L'?'ซ้าย':'ขวา'} · แท็บ ${activeTab(side).title} → มุมมอง "${VIEW_LABELS[p.view]}" แล้ว`);
+    document.getElementById('scroll'+side).focus();
+  }));
+  viewMenu.querySelectorAll('[data-sidepane]').forEach(el=>el.addEventListener('click',()=>{
+    const v=el.dataset.sidepane;
+    p.sidePane=(p.sidePane===v)?null:v; closeMenus(); renderSidePane(side);
+    demo(p.sidePane?`▤ เปิด ${v==='details'?'Details pane':'Preview pane'} ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`:`ปิดแผงข้างในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`);
+  }));
+  const showItem=document.getElementById('showItem'), showSub=document.getElementById('showSub');
+  showItem.addEventListener('mouseenter',()=>showSub.classList.remove('hidden'));
+  showItem.addEventListener('mouseleave',()=>showSub.classList.add('hidden'));
+  showItem.addEventListener('click',e=>{if(!e.target.dataset.show)showSub.classList.toggle('hidden');});
+  showSub.querySelectorAll('[data-show]').forEach(el=>el.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(el.dataset.show==='ext'){p.showExt=!p.showExt;demo(`นามสกุลไฟล์ในบาน${side==='L'?'ซ้าย':'ขวา'}: ${p.showExt?'แสดง':'ซ่อน'} แล้ว`);}
+    else{p.showPath=!p.showPath;demo(`ที่อยู่เต็มในแถบชื่อ: ${p.showPath?'แสดง':'ซ่อน'} แล้ว`);}
+    closeMenus(); render(side); syncHeader(side);
+  }));
+}
+function openSortMenu(side,btn){
+  activePane=side; closeMenus();
+  const p=panes[side];
+  const opts=[['name','ชื่อ (Name)'],['mod','วันที่แก้ไขล่าสุด (Modified)'],['size','ขนาด (Size)'],['ext','ประเภท / นามสกุล (Type)']];
+  sortMenu.innerHTML=opts.map(([k,l])=>`<div class="mi" data-sort="${k}"><span class="dot">${p.sort.k===k?(p.sort.d>0?'•':'•'):''}</span>${l}${p.sort.k===k?`<span class="chk">${p.sort.d>0?'A→Z':'Z→A'}</span>`:''}</div>`).join('')+
+    `<div class="msep"></div><div class="mi" data-sort=""><span class="dot"></span>ไม่เรียง (ตามเดิม)</div>`;
+  placeMenu(sortMenu,btn);
+  sortMenu.querySelectorAll('[data-sort]').forEach(el=>el.addEventListener('click',()=>{
+    const k=el.dataset.sort;
+    if(!k)p.sort={k:null,d:1};
+    else if(p.sort.k===k)p.sort.d*=-1;
+    else p.sort={k,d:1};
+    closeMenus(); render(side);
+    demo(`⇅ เรียงบาน${side==='L'?'ซ้าย':'ขวา'}แล้ว${k?'':''}`);
+  }));
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.menu')&&!e.target.closest('.pbar button')&&!e.target.closest('#ribbonViews')&&!e.target.closest('#themeBtn')&&!e.target.closest('.rbtn'))closeMenus();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();closeModal();}});
+['L','R'].forEach(s=>document.getElementById('pane'+s).addEventListener('focusin',()=>{
+  activePane=s;
+  document.getElementById('stCount').textContent=sortedItems(s).length+' item(s) — บาน'+(s==='L'?'ซ้าย':'ขวา');
+}));
+
+/* ───────── อื่น ๆ ───────── */
+function applyFilter(){render(activePane);}
+function actOnSel(what){
+  const item=panes[activePane].selected;
+  if(!item){demo('⚠️ ยังไม่มีรายการที่เลือก — คลิกเลือกไฟล์/โฟลเดอร์ในบานใดบานหนึ่งก่อน');return;}
+  demo(`${what} : "${item.name}" (แท็บ ${activeTab(activePane).title}) — ตัวอย่างเท่านั้น ยังไม่แตะไฟล์จริง`);
+}
+function gotoPath(path){
+  path=(path||'').trim(); if(!path)return;
+  const L=panes.L, t=activeTab('L');
+  t.path=path.replace(/\/+$/,''); t.title=path.split(/[\\/]/).filter(Boolean).pop()+' @ C:\\';
+  hist.push(t.path); histIdx=hist.length-1;
+  render('L'); syncHeader('L');
+  demo(`➜ ไปที่ ${t.path} — ตัวอย่างเท่านั้น (เนื้อหายังเป็นชุดตัวอย่างของแท็บนี้)`);
+}
+let histIdx=0; const hist=['C:\\Users\\Lenovo\\Videos'];
+function navHist(d){
+  histIdx=Math.max(0,Math.min(hist.length-1,histIdx+d));
+  document.getElementById('pathInput').value=hist[histIdx];
+  gotoPath(hist[histIdx]);
+}
+let toastT;
+function demo(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  document.getElementById('stReady').textContent=msg;
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3600);
+}
+/* tree */
+function treeHTML(nodes){
+  return nodes.map(n=>{
+    const has=n.kids&&n.kids.length;
+    return `<div>
+      <div class="tnode ${n.on?'on':''}" data-name="${n.n}" tabindex="0">
+        <span class="tw">${has?'▾':''}</span><span>${n.i}</span><span>${n.n}</span>
+      </div>
+      ${has?`<div class="tchildren">${treeHTML(n.kids)}</div>`:''}
+    </div>`;}).join('');
+}
+const treeEl=document.getElementById('tree');
+treeEl.innerHTML=treeHTML(treeData);
+treeEl.querySelectorAll('.tnode').forEach(el=>{
+  const go=()=>{
+    treeEl.querySelectorAll('.tnode.on').forEach(x=>x.classList.remove('on'));
+    el.classList.add('on');
+    const name=el.dataset.name, L=panes.L;
+    /* โฟลเดอร์ที่มีแท็บอยู่แล้ว → สลับไปแท็บนั้นในบานซ้าย ไม่สร้างซ้ำ */
+    const found=L.tabs.findIndex(t=>t.path.endsWith('\\'+name)||t.title.startsWith(name+' @'));
+    if(found>=0){L.active=found;}
+    else{
+      const presetMap={'Videos':'videos','Desktop':'desktop','ASCS':'ascs'};
+      const key=presetMap[name];
+      if(key){const t=makeTab(key);L.tabs.push(t);L.active=L.tabs.length-1;}
+      else{
+        const items=[F(name+' — ไฟล์ตัวอย่าง 1.mp4','mp4',1048576,'1/12/2569 10:00:00'),
+                     F(name+' — ไฟล์ตัวอย่าง 2.pdf','pdf',262144,'2/12/2569 11:00:00'),
+                     F('โฟลเดอร์ย่อยตัวอย่าง','',0,'3/12/2569')];
+        const t=makeTab('desktop',name+' @ C:\\','C:\\Users\\Lenovo\\'+name,items);
+        L.tabs.push(t);L.active=L.tabs.length-1;
+      }
+    }
+    L.selected=null;
+    document.getElementById('pathInput').value=activeTab('L').path;
+    hist.push(activeTab('L').path); histIdx=hist.length-1;
+    render('L'); syncHeader('L');
+    demo(`🌲 โฟลเดอร์ "${name}" → เปิด/สลับแท็บในบานซ้ายให้แล้ว (บานขวาไม่เปลี่ยน)`);
+  };
+  el.addEventListener('click',go);
+  el.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+});
+render('L'); render('R'); syncHeader('L'); syncHeader('R');
+</script>
+</body>
+</html>
