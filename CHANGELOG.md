@@ -1,6 +1,10 @@
 ﻿# Changelog -- Project Plan SPA
 # by Lungpee Peerapong - ProInventive
 
+## PeeXlorer — 1.4.1 -- 2569-12-13 (โดย ลุงพี)
+- ช่องที่อยู่เป็นช่องข้อความเดียวยาวตลอดแถบ (แบบ xplorer2/Explorer): คลิกหรือ Ctrl+L = เลือกทั้งที่อยู่ทันที คัดลอกทั้งเส้นด้วย Ctrl+C ได้ วางที่อยู่ด้วย Ctrl+V แล้ว Enter ไปโฟลเดอร์นั้นได้เลย — เลิกแบ่งช่องที่อยู่เป็นท่อน ๆ แบบ breadcrumb (ค่าสะท้อนที่อยู่ของบาน/แท็บที่กำลังใช้อยู่เสมอ)
+- ค่าเริ่มต้นทุกหน้าต่างเป็นมุมมอง Details และ Details pane ติดหน้าต่างเป็นค่าเริ่มต้นเสมอ ไม่ต้องกดเลือกในเมนู View อีก: ตัดรายการ Details pane ออกจากเมนู View เหลือ Preview pane ไว้สลับแทนชั่วคราว (กดซ้ำกลับ Details pane)
+
 ## PeeXlorer — 1.4.0 -- 2569-12-13 (โดย ลุงพี)
 - เมนูคลิกขวาที่ไฟล์/โฟลเดอร์สไตล์ Windows 11 ตามรูปตัวอย่าง: แถวปุ่มบน Cut/Copy/Rename/Delete · Open (Enter) · Open in new tab · Open in new window (โฟลเดอร์เปิดหน้าต่าง PeeXlorer ใหม่ ไฟล์เปิดโปรแกรมประจำเครื่อง) · Pin to Quick access (ปักหมุดไว้ต้นไม้ซ้าย จำในเครื่อง คลิกขวาที่รายการปักหมุดเพื่อเลิกปัก) · Pin to Start (สร้างรายการใน Start Menu โฟลเดอร์ PeeXlorer เปิดด้วย PeeXlorer) · Compress to… สร้าง ZIP ที่นี่ด้วย Compress-Archive ของ Windows (และ RAR ผ่าน WinRAR ถ้ามี) · Copy as path (Ctrl+Shift+C) · Properties (Alt+Enter เปิดหน้าต่างคุณสมบัติขนาด/วันที่สร้าง-แก้ไข-เข้าถึง/ที่ตั้ง ผ่าน /api/stat) · Open in Terminal (Windows Terminal หรือ PowerShell ที่โฟลเดอร์นั้น) · WinRAR (เปิดด้วย/เพิ่มลงไฟล์เก็บถาวร .rar) · Show more options เปิดเมนูคลาสสิกเต็มชุดของ PeeXlorer (Copy to/Move to ข้ามบาน, Cut/Copy/Paste, Copy as path, Rename, Delete, Properties, Terminal) — ทุกข้อรองรับหลายรายการที่เลือกและแจ้งผล/สาเหตุบนหน้าจอเสมอ
 - ต้นไม้ซ้าย: โฟลเดอร์หลักเรียงตาม Windows Explorer ในเครื่องนี้ครบ 6 รายการ Desktop → Documents → Pictures → Music → Videos → Downloads (ไอคอนประจำโฟลเดอร์) ต่อด้วย Home และไดรฟ์กาง/ยุบโฟลเดอร์ย่อยได้เหมือนเดิม
