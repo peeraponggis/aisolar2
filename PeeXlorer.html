@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.4.2 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.4.3 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -279,7 +279,7 @@ try{
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.4.2 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.4.3 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -288,7 +288,7 @@ try{
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.4.2</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.4.3</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -387,7 +387,7 @@ try{
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.4.2 · สร้าง 13/12/2569 · แก้ไข 14/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.4.3 · สร้าง 13/12/2569 · แก้ไข 14/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -398,7 +398,7 @@ try{
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.4.2 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.4.3 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -526,6 +526,47 @@ window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault(); deferredInstall=e;
   const b=document.getElementById('installBtn'); if(b)b.classList.remove('hidden');
 });
+/* วงจรหน้าต่างเดียว: ส่ง heartbeat ให้เซิร์ฟเวอร์ — ปิดหน้าต่างนี้ (และทุกบาน) แล้วเซิร์ฟเวอร์ปิดตาม
+   เปิดโปรแกรมซ้ำ: เซิร์ฟเวอร์สั่งโฟกัสหน้าต่างเดิม + พาไป path ที่ขอ แทนการเปิดหน้าต่างใหม่ */
+let peeSessionId='';
+try{
+  peeSessionId=sessionStorage.getItem('PeeXlorer-session')||'';
+  if(!peeSessionId){peeSessionId=(crypto.randomUUID?crypto.randomUUID():('s'+Date.now()+'-'+Math.random().toString(36).slice(2)));sessionStorage.setItem('PeeXlorer-session',peeSessionId);}
+}catch(e){peeSessionId='s'+Date.now()+'-'+Math.random().toString(36).slice(2);}
+let lastFocusAt=Date.now();
+async function applyOpenPath(openPath,side){
+  if(!openPath)return;
+  try{
+    const st=await apiGet('/api/stat?path='+encodeURIComponent(openPath));
+    if(!st.exists){demo('⚠️ ไม่พบที่อยู่: '+openPath);return;}
+    activePane=side; markActivePane();
+    if(st.dir){await navigateTab(side,st.path,'current');}
+    else{
+      await navigateTab(side,st.parent,'current');
+      const it=activeTab(side).items.find(x=>x.name===st.name);
+      if(it){selectItem(side,it);const el=[...document.getElementById('scroll'+side).querySelectorAll('.item')].find(x=>x.dataset.name===it.name);if(el)el.scrollIntoView({block:'center'});}
+    }
+    demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${openPath}`);
+  }catch(e){demo('⚠️ เปิดที่อยู่ไม่สำเร็จ: '+e.message);}
+}
+if(REAL){
+  const beat=()=>{fetch('/api/heartbeat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:peeSessionId}),keepalive:true}).catch(()=>{});};
+  beat(); setInterval(beat,3000);
+  window.addEventListener('pagehide',()=>{
+    try{navigator.sendBeacon('/api/bye',new Blob([JSON.stringify({id:peeSessionId})],{type:'application/json'}));}catch(e){}
+  });
+  setInterval(async()=>{
+    try{
+      const r=await fetch('/api/focus-check?since='+lastFocusAt);
+      const j=await r.json().catch(()=>({}));
+      if(j.focus&&j.focus.at>lastFocusAt){
+        lastFocusAt=j.focus.at;
+        window.focus();
+        if(j.focus.path)applyOpenPath(j.focus.path,j.focus.side==='R'?'R':'L');
+      }
+    }catch(e){}
+  },2000);
+}
 window.addEventListener('appinstalled',()=>{
   const b=document.getElementById('installBtn'); if(b)b.classList.add('hidden');
   demo('✅ ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยวแล้ว — เปิดได้จาก Start Menu / ไอคอนโปรแกรม (อย่าลืมเปิดเซิร์ฟเวอร์ท้องถิ่นก่อนด้วย Desktop shortcut)');
@@ -818,7 +859,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.4.2 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.4.3 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -1460,7 +1501,7 @@ function doNewFolder(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.4.2',created:'13/12/2569',updated:'14/12/2569'};
+const APP={name:'PeeXlorer',version:'1.4.3',created:'13/12/2569',updated:'14/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -1597,6 +1638,24 @@ function markActivePane(){
     demo('↔ ปรับสัดส่วนบานกลับเป็น 56/44 แล้ว');
   });
 })();
+/* คลิกที่แถบหัวบาน/แถบเครื่องมือ/แท็บ/พื้นที่ว่างของบานไหน = บานนั้นแอคทีฟทันที (ไม่ต้องคลิกไฟล์ก่อน) */
+['L','R'].forEach(s=>{
+  const paneEl=document.getElementById('pane'+s);
+  if(!paneEl)return;
+  paneEl.addEventListener('mousedown',e=>{
+    activePane=s;
+    markActivePane();
+    renderCrumb();
+    const inp=document.getElementById('pathInput');
+    if(inp)inp.value=activeTab(s).path;
+    document.getElementById('stCount').textContent=sortedItems(s).length+' item(s) — บาน'+(s==='L'?'ซ้าย':'ขวา');
+    // โฟกัสพื้นที่รายการให้ปุ่มลัดพิมพ์ค้นหา/ลูกศรใช้ได้ทันที เว้นเมื่อคลิกบนไฟล์หรือปุ่มคำสั่ง
+    if(!e.target.closest('.item')&&!e.target.closest('button')&&!e.target.closest('input')){
+      const sc=document.getElementById('scroll'+s);
+      if(sc)sc.focus({preventScroll:true});
+    }
+  });
+});
 /* คลิกขวาพื้นที่ว่างในบาน = เมนูโฟลเดอร์ (New folder/Paste/Refresh/Select all) */
 ['L','R'].forEach(s=>{
   document.getElementById('scroll'+s).addEventListener('contextmenu',e=>{
@@ -1879,7 +1938,7 @@ async function initReal(){
         demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
       }
     }
-    if(APPMODE)document.title='PeeXlorer v1.4.2';
+    if(APPMODE)document.title='PeeXlorer v1.4.3';
     if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');

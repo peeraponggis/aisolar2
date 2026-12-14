@@ -360,8 +360,31 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.4.2', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.4.3', home, quick, drives };
 }
+
+/* Single-window lifecycle: หน้าโปรแกรมส่ง heartbeat ทุก 3 วิ — ปิดหน้าต่างทุกบานแล้วเซิร์ฟเวอร์ปิดตาม
+   เปิดโปรแกรมซ้ำจะสั่งโฟกัสหน้าต่างเดิม (และพาไป path ที่ขอ) แทนการเปิดหน้าต่างใหม่ */
+const sessions = new Map(); // id -> lastSeen ms
+let everClient = false;
+let focusRequest = { at: 0, path: '', side: 'L' };
+let exitTimer = null;
+function scheduleExitIfIdle() {
+  if (!everClient || sessions.size > 0) return;
+  if (exitTimer) return;
+  exitTimer = setTimeout(() => {
+    if (sessions.size === 0) {
+      console.log('All PeeXlorer windows closed - server shutting down.');
+      process.exit(0);
+    }
+    exitTimer = null;
+  }, 1200);
+}
+function pruneSessions(now) {
+  for (const [id, t] of sessions) if (now - t > 10000) sessions.delete(id);
+  if (everClient && sessions.size === 0) scheduleExitIfIdle();
+}
+setInterval(() => pruneSessions(Date.now()), 3000).unref();
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -386,6 +409,11 @@ const server = http.createServer(async (req, res) => {
       return res.end(await fsp.readFile(file));
     }
     if (req.method === 'GET' && route === '/api/roots') return sendJson(res, 200, await roots());
+    if (req.method === 'GET' && route === '/api/clients') return sendJson(res, 200, { clients: sessions.size });
+    if (req.method === 'GET' && route === '/api/focus-check') {
+      const since = Number(u.searchParams.get('since') || 0);
+      return sendJson(res, 200, focusRequest.at > since ? { focus: focusRequest } : { focus: null });
+    }
     if (req.method === 'GET' && route === '/api/stat') {
       const p = path.resolve(u.searchParams.get('path') || '');
       const st = await fsp.stat(p).catch(() => null);
@@ -424,6 +452,20 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST') {
       const b = await readBody(req);
+      if (route === '/api/heartbeat') {
+        const id = String(b.id || '');
+        if (id) { sessions.set(id, Date.now()); everClient = true; if (exitTimer) { clearTimeout(exitTimer); exitTimer = null; } }
+        return sendJson(res, 200, { ok: true, clients: sessions.size });
+      }
+      if (route === '/api/bye') {
+        sessions.delete(String(b.id || ''));
+        scheduleExitIfIdle();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/request-focus') {
+        focusRequest = { at: Date.now(), path: String(b.path || ''), side: String(b.side || 'L').toUpperCase() === 'R' ? 'R' : 'L' };
+        return sendJson(res, 200, { ok: true, clients: sessions.size });
+      }
       if (route === '/api/copy' || route === '/api/move') {
         const src = path.resolve(String(b.src || ''));
         const dstDir = path.resolve(String(b.dstDir || ''));

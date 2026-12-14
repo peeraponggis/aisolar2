@@ -1,18 +1,16 @@
 @echo off
-title PeeXlorer - Local Server - close this window to stop
+title PeeXlorer
 cd /d "%~dp0"
 where node >nul 2>&1
 if not errorlevel 1 goto run
 echo.
 echo  [!] Node.js not found on this machine.
 echo      PeeXlorer real mode needs Node.js first.
-echo      Demo mode: open PeeXlorer.html directly.
 echo.
 pause
 exit /b 1
 :run
-set "PEE_OPEN_PATH=%~1"
-node "%~dp0PeeXlorer-server.js"
-echo.
-echo PeeXlorer server stopped.
-pause
+set "SID=%~2"
+if "%SID%"=="" set "SID=L"
+powershell -ExecutionPolicy Bypass -File "%~dp0PeeXlorer-launch.ps1" -Path "%~1" -Side "%SID%"
+exit /b %errorlevel%

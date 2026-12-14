@@ -21,10 +21,39 @@ if (-not [System.IO.Path]::IsPathRooted($Path)) { $Path = Join-Path (Get-Locatio
 $Path = [System.IO.Path]::GetFullPath($Path)
 if (-not (Test-Path -LiteralPath $Path)) { throw "Path not found: $Path" }
 
+function Test-LocalPort($port) {
+  $c = New-Object System.Net.Sockets.TcpClient
+  try {
+    $ar = $c.BeginConnect('127.0.0.1', $port, $null, $null)
+    if ($ar.AsyncWaitHandle.WaitOne(300)) { $c.EndConnect($ar); return $true }
+    return $false
+  } catch { return $false } finally { $c.Close() }
+}
+function Invoke-PeeJson($port, $route, $bodyObj) {
+  $req = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$port$route")
+  $req.Proxy = $null
+  $req.Timeout = 2000
+  if ($bodyObj) {
+    $req.Method = 'POST'
+    $req.ContentType = 'application/json'
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($bodyObj | ConvertTo-Json -Compress))
+    $req.ContentLength = $bytes.Length
+    $stream = $req.GetRequestStream()
+    $stream.Write($bytes, 0, $bytes.Length)
+    $stream.Close()
+  }
+  $resp = $req.GetResponse()
+  $reader = New-Object System.IO.StreamReader($resp.GetResponseStream())
+  $text = $reader.ReadToEnd()
+  $reader.Close()
+  $resp.Close()
+  return ($text | ConvertFrom-Json)
+}
 function Find-PeeXlorerServer {
   foreach ($port in 18765..18785) {
+    if (-not (Test-LocalPort $port)) { continue }
     try {
-      $r = Invoke-RestMethod -Uri "http://127.0.0.1:$port/api/roots" -TimeoutSec 1 -ErrorAction Stop
+      $r = Invoke-PeeJson $port '/api/roots' $null
       if ($r.app -eq 'PeeXlorer') { return $port }
     } catch { }
   }
@@ -38,6 +67,16 @@ if (-not $port) {
   Write-Host "Started PeeXlorer local server and opening: $Path"
   return
 }
+
+# Single window: ask the already-open window to focus itself and navigate there.
+# Only spawn a new app window if no PeeXlorer window is currently open.
+try {
+  $resp = Invoke-PeJson $port '/api/request-focus' @{ path = $Path; side = $Side }
+  if ($resp -and $resp.clients -gt 0) {
+    Write-Host "Opened with PeeXlorer (existing window focused): $Path"
+    return
+  }
+} catch { }
 
 $enc = [uri]::EscapeDataString($Path)
 $url = "http://127.0.0.1:$port/?app=1&path=$enc&side=$Side"
