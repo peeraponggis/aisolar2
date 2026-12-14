@@ -55,7 +55,10 @@ function Find-PeeXlorerServer {
 $port = Find-PeeXlorerServer
 if ($port) {
   $resp = $null
-  try { $resp = Invoke-PeeJson $port '/api/request-focus' @{ path = $Path; side = $Side } } catch { }
+  for ($try_i = 0; $try_i -lt 4 -and -not ($resp -and $resp.clients -gt 0); $try_i++) {
+    try { $resp = Invoke-PeeJson $port '/api/request-focus' @{ path = $Path; side = $Side } } catch { $resp = $null }
+    if (-not ($resp -and $resp.clients -gt 0)) { Start-Sleep -Seconds 1 }
+  }
   if ($resp -and $resp.clients -gt 0) { exit 0 }
   # Server is up but no window is open -> open the (single) app window ourselves
   $enc = ''

@@ -394,7 +394,7 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.5.1', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.5.2', home, quick, drives };
 }
 
 /* Single-window lifecycle: หน้าโปรแกรมส่ง heartbeat ทุก 3 วิ — ปิดหน้าต่างทุกบานแล้วเซิร์ฟเวอร์ปิดตาม
@@ -415,7 +415,7 @@ function scheduleExitIfIdle() {
   }, 1200);
 }
 function pruneSessions(now) {
-  for (const [id, t] of sessions) if (now - t > 10000) sessions.delete(id);
+  for (const [id, t] of sessions) if (now - t > 30000) sessions.delete(id); // เผื่อ timer ของหน้าต่างที่อยู่เบื้องหลังถูกหน่วง
   if (everClient && sessions.size === 0) scheduleExitIfIdle();
 }
 setInterval(() => pruneSessions(Date.now()), 3000).unref();
