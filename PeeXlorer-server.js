@@ -153,7 +153,7 @@ function openAppWindow(url, openPathOverride, side) {
   const c = findBrowser();
   if (c) {
     try { fs.mkdirSync(c.profileDir, { recursive: true }); } catch {}
-    const ch = spawn(c.exe, [`--app=${appUrl}`, '--window-size=1320,840', `--user-data-dir=${c.profileDir}`], { detached: true, stdio: 'ignore' });
+    const ch = spawn(c.exe, [`--app=${appUrl}`, '--start-maximized', `--user-data-dir=${c.profileDir}`], { detached: true, stdio: 'ignore' });
     ch.unref();
     console.log('Opened as app window with: ' + c.exe);
     return;
@@ -302,6 +302,40 @@ async function listRecycle(rootPath) {
   } catch {}
   return { path: root, items, free, total };
 }
+/* ค้นหาไฟล์ตามชื่อ (Find) — จำกัดผลลัพธ์ 200 รายการและจำนวนโฟลเดอร์ที่เดินผ่าน กันเครื่องค้าง */
+async function findFiles(rootPath, q, recursive) {
+  const root = path.resolve(rootPath);
+  const needle = String(q || '').toLowerCase();
+  const out = [];
+  let visited = 0;
+  const SKIP = new Set(['$recycle.bin', 'system volume information', 'node_modules', '.git']);
+  async function walk(dir, depth) {
+    if (out.length >= 200 || visited > 20000) return;
+    let entries;
+    try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (out.length >= 200 || visited > 20000) return;
+      visited++;
+      const full = path.join(dir, e.name);
+      if (e.name.toLowerCase().includes(needle)) {
+        let st = null;
+        try { st = await fsp.stat(full); } catch {}
+        const isDir = st ? st.isDirectory() : e.isDirectory();
+        out.push({
+          name: e.name, ext: isDir ? '' : path.extname(e.name).replace(/^\./, '').toLowerCase(),
+          dir: isDir, size: st && !st.isDirectory() ? st.size : null,
+          mtime: st ? st.mtimeMs : null, path: full,
+        });
+      }
+      if (recursive && e.isDirectory() && depth < 12 && !SKIP.has(e.name.toLowerCase())) {
+        await walk(full, depth + 1);
+      }
+    }
+  }
+  await walk(root, 0);
+  out.sort((a, b) => (a.dir === b.dir ? a.name.localeCompare(b.name, 'th') : a.dir ? -1 : 1));
+  return { items: out, truncated: out.length >= 200 };
+}
 async function listDir(dirPath) {
   const dir = path.resolve(dirPath);
   const st = await fsp.stat(dir).catch(() => null);
@@ -360,7 +394,7 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.4.3', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.5.0', home, quick, drives };
 }
 
 /* Single-window lifecycle: หน้าโปรแกรมส่ง heartbeat ทุก 3 วิ — ปิดหน้าต่างทุกบานแล้วเซิร์ฟเวอร์ปิดตาม
@@ -428,6 +462,12 @@ const server = http.createServer(async (req, res) => {
       const p = u.searchParams.get('path') || '';
       if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
       return sendJson(res, 200, await listDir(p));
+    }
+    if (req.method === 'GET' && route === '/api/find') {
+      const p = u.searchParams.get('path') || '';
+      const q = u.searchParams.get('q') || '';
+      if (!p || !q) return sendJson(res, 400, { error: 'ระบุโฟลเดอร์และคำค้นก่อน' });
+      return sendJson(res, 200, await findFiles(p, q, u.searchParams.get('recursive') !== '0'));
     }
     if (req.method === 'GET' && route === '/api/recycle-list') {
       const p = u.searchParams.get('path') || '';

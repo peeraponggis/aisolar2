@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.4.3 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.5.0 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -267,6 +267,20 @@ try{
   .ctx-top .ci{font-size:17px;line-height:1.2;height:21px;display:flex;align-items:center}
   .ctx-top button.danger .ci{color:#d33}
   .mi .sc{margin-left:auto;color:var(--muted);font-size:11.5px;padding-left:14px}
+  /* ปุ่มบนที่แก้ใหม่: โหมดบานเดียว (Panes) + Miller columns + รายการผลค้นหา/เปรียบเทียบ */
+  body.singleL .panes,body.singleR .panes{grid-template-columns:1fr}
+  body.singleL #paneR,body.singleR #paneL,body.singleL .splitter,body.singleR .splitter{display:none}
+  .miller{display:flex;height:100%;overflow:auto;background:var(--panel)}
+  .mcol{min-width:196px;max-width:260px;flex:1;border-right:1px solid var(--bd);overflow-y:auto;padding:4px 0}
+  .mcol.cur{background:var(--soft)}
+  .mitem{display:flex;gap:6px;align-items:center;padding:4px 8px;cursor:pointer;white-space:nowrap;color:var(--tx)}
+  .mitem:hover{background:var(--hov)}
+  .mitem.sel{background:var(--sel)}
+  .mitem .marr{margin-left:auto;color:var(--muted)}
+  .cmp-list{max-height:112px;overflow:auto;background:var(--soft);padding:6px 9px;border-radius:4px;font-size:11.5px;margin:4px 0 10px;white-space:pre-wrap;word-break:break-all;color:var(--tx)}
+  .findrow{display:flex;gap:7px;align-items:center;padding:4px 7px;border-radius:4px;cursor:pointer;color:var(--tx)}
+  .findrow:hover{background:var(--hov)}
+  .findrow .fp{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* โหมดหน้าต่างโปรแกรมเดี่ยว: ซ่อนหัวเรื่องจำลองในหน้า + ป้ายลอย ให้เหมือนโปรแกรมจริง */
   html.app-mode .titlebar{display:none}
   html.app-mode .badge{display:none}
@@ -279,7 +293,7 @@ try{
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.4.3 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.5.0 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -287,14 +301,14 @@ try{
 </div>
 
 <nav class="menubar" aria-label="เมนูหลัก">
-  <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.4.3</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+  <span class="on" id="menuFile" onclick="openBarMenu('file',this)">File</span><span id="menuHome" onclick="openBarMenu('home',this)">Home</span><span id="menuView" onclick="openBarMenu('viewm',this)">View</span><span id="menuWork" onclick="openBarMenu('work',this)">Workbench</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.5.0</span><span title="ช่วยเหลือ / ทางลัดแป้นพิมพ์" onclick="openBarMenu('help',this)">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
   <div class="grp"><div class="btns">
-    <button class="rbtn" onclick="demo('⭐ รายการโปรด — ตัวอย่างเท่านั้น')"><span class="i">★</span>Favorites</button>
-    <button class="rbtn" onclick="demo('🖥️ System — ตัวอย่างเท่านั้น')"><span class="i">🖥️</span>System</button>
+    <button class="rbtn" onclick="openFavMenu(this,'fav')" title="รายการโปรด: โฟลเดอร์ปักหมุด + โฟลเดอร์หลัก"><span class="i">★</span>Favorites</button>
+    <button class="rbtn" onclick="openFavMenu(this,'sys')" title="System: ไดรฟ์และตำแหน่งระบบ"><span class="i">🖥️</span>System</button>
     <button class="rbtn" onclick="goParent(activePane)" title="ขึ้นไปโฟลเดอร์แม่ของแท็บปัจจุบัน"><span class="i">📂</span>Parent</button>
     <button class="rbtn" onclick="navHist(-1)"><span class="i">⬅️</span>Back</button>
     <button class="rbtn" onclick="navHist(1)"><span class="i">➡️</span>Forward</button>
@@ -311,23 +325,23 @@ try{
     <button class="rbtn" onclick="openCopyMove('copy')" title="คัดลอกไปบานตรงข้าม (เลือกแท็บปลายทางได้)"><span class="i">📑</span>Copy to</button>
     <button class="rbtn" onclick="openCopyMove('move')" title="ย้ายไปบานตรงข้าม (เลือกแท็บปลายทางได้)"><span class="i">🚚</span>Move to</button>
     <button class="rbtn danger" onclick="doDelete()" title="ลบรายการที่เลือก (โหมดจริง: ส่งลงถังรีไซเคิล)"><span class="i">✕</span>Delete</button>
-    <button class="rbtn" onclick="showProps()" title="แสดงคุณสมบัติของรายการที่เลือก"><span class="i">📝</span>Properties</button>
+    <button class="rbtn" onclick="ribbonProps()" title="แสดงคุณสมบัติของรายการที่เลือก"><span class="i">📝</span>Properties</button>
     <button class="rbtn" onclick="doRename()" title="เปลี่ยนชื่อรายการที่เลือก"><span class="i">🏷️</span>Rename</button>
   </div><div class="cap">Organize</div></div>
 
   <div class="grp"><div class="btns">
-    <button class="rbtn" id="ribbonViews" onclick="openViewMenu(activePane,this)"><span class="i">🪟</span>Panes</button>
+    <button class="rbtn" id="ribbonViews" onclick="togglePanes()" title="สลับ 2 บาน / บานเดียว (บานที่กำลังใช้อยู่เต็มจอ)"><span class="i">🪟</span>Panes</button>
     <button class="rbtn" onclick="openViewMenu(activePane,this)"><span class="i">👁️</span>Views ▼</button>
     <button class="rbtn" onclick="document.getElementById('filter').focus()"><span class="i">⏷</span>[P] Autofilter</button>
     <button class="rbtn" onclick="newTab(activePane)"><span class="i">📑</span>Tab +</button>
-    <button class="rbtn" onclick="demo('🌲 Miller — ตัวอย่างเท่านั้น')"><span class="i">🌲</span>[P] Miller</button>
+    <button class="rbtn" onclick="setMiller()" title="มุมมอง Miller: คอลัมน์โฟลเดอร์ไล่ระดับจากรากถึงโฟลเดอร์ปัจจุบัน"><span class="i">🌲</span>[P] Miller</button>
   </div><div class="cap">View</div></div>
 
   <div class="grp"><div class="btns">
-    <button class="rbtn" onclick="demo('🔍 Find — พิมพ์ค้นที่ช่อง Select ด้านล่างได้เลย')"><span class="i">🔭</span>Find</button>
-    <button class="rbtn" onclick="demo('⚖️ Compare — ตัวอย่างเท่านั้น')"><span class="i">🧰</span>Compare</button>
-    <button class="rbtn" onclick="demo('[P] Stats — ฟีเจอร์โปร ตัวอย่างเท่านั้น')"><span class="i">📊</span>[P] Stats</button>
-    <button class="rbtn" onclick="demo('[P] Duplicates — ฟีเจอร์โปร ตัวอย่างเท่านั้น')"><span class="i">🖼️</span>[P] Duplicates</button>
+    <button class="rbtn" onclick="openFindDialog()" title="ค้นหาไฟล์/โฟลเดอร์ในโฟลเดอร์ปัจจุบัน (รวมโฟลเดอร์ย่อยได้)"><span class="i">🔭</span>Find</button>
+    <button class="rbtn" onclick="openCompare()" title="เปรียบเทียบไฟล์ในบานซ้ายกับบานขวา (ชื่อที่มีเฉพาะแต่ละฝั่ง/เหมือนกัน)"><span class="i">🧰</span>Compare</button>
+    <button class="rbtn" onclick="openStats()" title="สถิติโฟลเดอร์ปัจจุบัน: จำนวน/ขนาดรวม/แยกตามนามสกุล/ไฟล์ใหญ่สุด"><span class="i">📊</span>[P] Stats</button>
+    <button class="rbtn" onclick="openDuplicates()" title="หารายการซ้ำในโฟลเดอร์ปัจจุบัน (ชื่อซ้ำ / ขนาดซ้ำ) และเลือกตัวซ้ำให้"><span class="i">🖼️</span>[P] Duplicates</button>
   </div><div class="cap">Tools</div></div>
 </div>
 
@@ -346,7 +360,7 @@ try{
 <div class="body">
   <aside class="tree" id="tree" aria-label="โครงสร้างโฟลเดอร์"></aside>
 
-  <main class="panes">
+  <main class="panes" id="panesWrap">
     <!-- ═══ บานซ้าย ═══ -->
     <section class="pane left" id="paneL" aria-label="บานซ้าย C">
       <div class="panehead"><span class="pico">▣</span><span>«</span><span class="title" id="titleL">C:\Users\Lenovo\Videos</span></div>
@@ -387,7 +401,7 @@ try{
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.4.3 · สร้าง 13/12/2569 · แก้ไข 14/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.5.0 · สร้าง 13/12/2569 · แก้ไข 14/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -395,10 +409,11 @@ try{
 <div class="menu hidden" id="sortMenu" role="menu" aria-label="Sort"></div>
 <div class="menu hidden" id="ctxMenu" role="menu" aria-label="เมนูคลิกขวา"></div>
 <div class="menu hidden" id="themeMenu" role="menu" aria-label="ธีมสี"></div>
+<div class="menu hidden" id="barMenu" role="menu" aria-label="เมนูโปรแกรม"></div>
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.4.3 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.5.0 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -771,15 +786,20 @@ async function histNav(side,dir){
   syncTreeTo(p);
 }
 async function goParent(side){
-  if(!REAL){demo('⬆️ Parent folder — เปิดโหมดจริง (ผ่านเซิร์ฟเวอร์) จึงใช้ได้');return;}
   const cur=activeTab(side).path.replace(/[\\/]+$/,'');
   const parent=cur.slice(0,Math.max(cur.lastIndexOf('\\'),cur.lastIndexOf('/')));
   const target=parent&&parent.endsWith(':')?parent+'\\':(parent||cur);
   if(target===activeTab(side).path){demo('อยู่บนสุดของไดรฟ์แล้ว');return;}
+  if(!REAL){
+    const t=activeTab(side); t.path=target; t.title=shortTitle(target);
+    panes[side].selected=null; if(panes[side].selNames)panes[side].selNames.clear();
+    render(side); syncHeader(side);
+    return;
+  }
   await navigateTab(side,target,'current');
 }
-const VIEW_LABELS={'xlarge':'Extra large icons','large':'Large icons','medium':'Medium icons','small':'Small icons',list:'List',details:'Details',tiles:'Tiles',content:'Content'};
-const VIEW_ICONS={'xlarge':'▣','large':'▣','medium':'▣','small':'⊞',list:'☰',details:'☰',tiles:'▦',content:'☰'};
+const VIEW_LABELS={'xlarge':'Extra large icons','large':'Large icons','medium':'Medium icons','small':'Small icons',list:'List',details:'Details',tiles:'Tiles',content:'Content',miller:'Miller columns'};
+const VIEW_ICONS={'xlarge':'▣','large':'▣','medium':'▣','small':'⊞',list:'☰',details:'☰',tiles:'▦',content:'☰',miller:'🌲'};
 
 const fmt=n=>(n===''||n==null)?'':Number(n).toLocaleString('en-US');
 const iconFor=r=>r.dir?'📁':({mp4:'🎞️',png:'🖼️',jpg:'🖼️',xlsx:'🟩',pdf:'📕',html:'🌐',txt:'📄',blend1:'🧊'}[r.ext]||'📄');
@@ -859,7 +879,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.4.3 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.5.0 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -894,6 +914,9 @@ function render(side){
       ${iconHTML(side,r,true)}
       <span style="min-width:0"><span class="nm">${dispName(side,r)}</span><br>
       <span class="meta">${typeName(r)} · ${fmt(r.size)}${r.size?' ไบต์':''} · แก้ไขล่าสุด ${r.mod||'—'}</span></span></div>`).join('');
+  } else if(v==='miller'){
+    html='<div class="empty">🌲 กำลังโหลดมุมมอง Miller…</div>';
+    setTimeout(()=>showMiller(side),0);
   } else if(v==='tiles'){
     html=`<div class="gridwrap">${items.map(r=>`<div class="tile item ${p.selNames&&p.selNames.has(r.name)?'sel':''}" tabindex="0" data-name="${r.name.replace(/"/g,'&quot;')}">
       ${iconHTML(side,r,true)}
@@ -1380,8 +1403,12 @@ function openThemeMenu(btn){
 function showProps(){
   const item=panes[activePane].selected;
   if(!item){demo('⚠️ ยังไม่มีรายการที่เลือก — คลิกเลือกไฟล์/โฟลเดอร์ก่อน');return;}
-  panes[activePane].sidePane='details'; renderSidePane(activePane);
-  demo(`📝 ${item.name} — ${typeName(item)} · ${item.size?fmt(item.size)+' ไบต์':'—'} · แก้ไขล่าสุด ${item.mod||'—'}${REAL&&item.path?' · '+item.path:''} (ดูเต็มที่ Details pane)`);
+  showPropsModal(activePane,item);
+}
+function ribbonProps(){
+  const item=panes[activePane].selected;
+  if(!item){demo('⚠️ ยังไม่มีรายการที่เลือก — คลิกเลือกไฟล์/โฟลเดอร์ก่อน แล้วค่อยกด Properties');return;}
+  showPropsModal(activePane,item);
 }
 function doDelete(){
   const side=activePane, items=selItems(side), item=items[0];
@@ -1450,8 +1477,7 @@ async function emptyRecycleBin(side){
 function doRename(){
   const side=activePane, item=panes[side].selected;
   if(!item){demo('⚠️ ยังไม่มีรายการที่เลือก — คลิกเลือกไฟล์/โฟลเดอร์ก่อน แล้วค่อยกด Rename');return;}
-  if(!REAL){demo(`เปลี่ยนชื่อ (Rename): "${item.name}" — โหมดตัวอย่างเท่านั้น`);return;}
-  if(item.recycleVirtual||inRecyclePath(item.path)){demo('⚠️ รายการในถังรีไซเคิลเปลี่ยนชื่อตรง ๆ ไม่ได้ — ใช้ Restore (กู้คืน) กลับที่เดิมก่อน แล้วค่อยเปลี่ยนชื่อ');return;}
+  if(REAL&&item.recycleVirtual||REAL&&inRecyclePath(item.path)){demo('⚠️ รายการในถังรีไซเคิลเปลี่ยนชื่อตรง ๆ ไม่ได้ — ใช้ Restore (กู้คืน) กลับที่เดิมก่อน แล้วค่อยเปลี่ยนชื่อ');return;}
   showModal(`<span>🏷️</span> เปลี่ยนชื่อ`,
     `<div style="color:#555">ชื่อเดิม: <b>${esc(item.name)}</b><br><span style="color:#888;word-break:break-all">${esc(item.path||'')}</span></div>
      <div style="margin-top:10px">ชื่อใหม่:</div>
@@ -1462,6 +1488,15 @@ function doRename(){
   const run=async ()=>{
     const nn=inp.value.trim();
     if(!nn||nn===item.name){closeModal();return;}
+    if(!REAL){
+      const it=activeTab(side).items.find(x=>x.name===item.name);
+      if(it)it.name=nn;
+      closeModal(); render(side);
+      const ni=activeTab(side).items.find(x=>x.name===nn);
+      if(ni)selectItem(side,ni);
+      demo(`🏷️ เปลี่ยนชื่อเป็น “${nn}” แล้ว — โหมดตัวอย่าง`);
+      return;
+    }
     try{
       const r=await apiPost('/api/rename',{path:item.path,newName:nn});
       closeModal();
@@ -1476,7 +1511,6 @@ function doRename(){
 }
 function doNewFolder(){
   const side=activePane;
-  if(!REAL){demo('🆕 New item (สร้างโฟลเดอร์) — ใช้ได้ในโหมดจริงผ่านเซิร์ฟเวอร์ท้องถิ่น');return;}
   const tab=activeTab(side);
   showModal(`<span>📁</span> สร้างโฟลเดอร์ใหม่`,
     `<div>สร้างใน: <b>${esc(tab.title)}</b><br><span style="color:#888;word-break:break-all">${esc(tab.path)}</span></div>
@@ -1487,6 +1521,12 @@ function doNewFolder(){
   const inp=document.getElementById('newNameInput'); inp.focus(); inp.select();
   const run=async ()=>{
     const nn=inp.value.trim(); if(!nn){demo('⚠️ กรุณาใส่ชื่อโฟลเดอร์');return;}
+    if(!REAL){
+      const nf=F(nn,'',0,fmtDate(Date.now()));
+      tab.items.push(nf); closeModal(); render(side); selectItem(side,nf);
+      demo(`📁 สร้างโฟลเดอร์ “${nn}” แล้ว — โหมดตัวอย่าง`);
+      return;
+    }
     try{
       const r=await apiPost('/api/mkdir',{dir:tab.path,name:nn});
       closeModal();
@@ -1500,8 +1540,321 @@ function doNewFolder(){
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')run();});
 }
 
+/* ───────── Panes: 2 บาน / บานเดียว ───────── */
+let paneMode='dual';
+try{paneMode=localStorage.getItem('PeeXlorer-panes')||'dual';}catch(e){}
+function applyPaneMode(){
+  document.body.classList.toggle('singleL',paneMode==='single'&&activePane==='L');
+  document.body.classList.toggle('singleR',paneMode==='single'&&activePane==='R');
+}
+function togglePanes(){
+  paneMode = paneMode==='dual' ? 'single' : 'dual';
+  try{localStorage.setItem('PeeXlorer-panes',paneMode);}catch(e){}
+  applyPaneMode();
+  demo(paneMode==='single'
+    ?`🪟 โหมดบานเดียว: แสดงเฉพาะบาน${activePane==='L'?'ซ้าย':'ขวา'}ที่กำลังใช้อยู่เต็มพื้นที่ (กด Panes อีกครั้งเพื่อกลับ 2 บาน)`
+    :`🪟 กลับเป็นโหมด 2 บาน (ซ้าย-ขวา) แล้ว`);
+}
+function setSidePaneToggle(side,kind){
+  const p=panes[side];
+  p.sidePane = (p.sidePane===kind) ? null : kind;
+  closeMenus(); render(side);
+  demo(p.sidePane
+    ?`▤ เปิด ${kind==='details'?'Details pane':'Preview pane'} ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`
+    :`ปิดแผงข้างในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`);
+}
+
+/* ───────── Favorites / System เมนูเลือกตำแหน่ง ───────── */
+function openFavMenu(btn,kind){
+  closeMenus();
+  const bm=document.getElementById('barMenu'); if(!bm)return;
+  let html='', items=[];
+  if(!REAL){
+    html=`<div class="mi" data-act="demo"><span class="mi-ic">⭐</span>${kind==='fav'?'Favorites (โหมดตัวอย่าง)':'System (โหมดตัวอย่าง)'}</div>`;
+    bm.innerHTML=html; placeMenu(bm,btn);
+    bm.querySelector('[data-act="demo"]').addEventListener('click',()=>{closeMenus();demo(kind==='fav'?'⭐ Favorites: เปิดโหมดจริง (เซิร์ฟเวอร์ท้องถิ่น) จึงจะมีรายการโฟลเดอร์หลักและที่ปักหมุดจริง':'🖥️ System: เปิดโหมดจริงจึงจะมีรายการไดรฟ์จริง');});
+    return;
+  }
+  const roots=window._peeRoots||{quick:[],drives:[]};
+  if(kind==='fav'){
+    const pins=getPins();
+    if(pins.length){
+      html+='<div style="padding:4px 10px;color:var(--muted);font-size:11px">ปักหมุดไว้ (Quick access)</div>';
+      pins.forEach((pin)=>{items.push({label:pin.name,path:pin.dir?pin.path:pin.parent,icon:'📌'});});
+    }
+    html+='<div style="padding:4px 10px;color:var(--muted);font-size:11px">โฟลเดอร์หลัก</div>';
+    (roots.quick||[]).forEach(q=>items.push({label:q.name,path:q.path,icon:q.icon||'📁'}));
+  }else{
+    html+='<div style="padding:4px 10px;color:var(--muted);font-size:11px">ไดรฟ์ในเครื่องนี้</div>';
+    (roots.drives||[]).forEach(d=>items.push({label:d.name+(d.free!=null?'  ('+(d.free/1e9).toFixed(1)+' GB ว่าง)':''),path:d.path,icon:'💾'}));
+    html+='<div style="padding:4px 10px;color:var(--muted);font-size:11px">ตำแหน่งผู้ใช้</div>';
+    (roots.quick||[]).forEach(q=>items.push({label:q.name,path:q.path,icon:q.icon||'📁'}));
+  }
+  html+=items.map((it,i)=>`<div class="mi" data-idx="${i}"><span class="mi-ic">${it.icon}</span>${esc(it.label)}<span class="sc">${esc(it.path)}</span></div>`).join('');
+  bm.innerHTML=html; placeMenu(bm,btn);
+  bm.querySelectorAll('[data-idx]').forEach(el=>el.addEventListener('click',()=>{
+    const it=items[+el.dataset.idx]; closeMenus();
+    if(it) navigateTab(activePane,it.path,'current');
+  }));
+}
+
+/* ───────── แถบเมนู File / Home / View / Workbench / ? ───────── */
+let barBtn=null;
+function openBarMenu(kind,btn){
+  closeMenus();
+  const bm=document.getElementById('barMenu'); if(!bm)return;
+  barBtn=btn;
+  const M=(act,ic,label,sc)=>`<div class="mi" data-act="${act}"><span class="mi-ic">${ic}</span>${label}${sc?`<span class="sc">${sc}</span>`:''}</div>`;
+  const SEP='<div class="msep"></div>';
+  let html='';
+  if(kind==='file'){
+    html=M('newfolder','📁','โฟลเดอร์ใหม่ (New folder)')+M('newtab','📑','แท็บใหม่ในบานนี้ (New Tab)')+SEP
+      +M('find','🔭','ค้นหาไฟล์ (Find…)')+M('props','📝','คุณสมบัติ (Properties)')+SEP
+      +M('gotopath','⌨️','พิมพ์ที่อยู่… (Ctrl+L)')+M('exit','✕','ออกจากโปรแกรม (ปิดหน้าต่าง)');
+  }else if(kind==='home'){
+    html=M('cut','✂️','Cut','Ctrl+X')+M('copy','📄','Copy','Ctrl+C')+M('paste','📋','Paste','Ctrl+V')+SEP
+      +M('copyto','📑','Copy to — คัดลอกไปอีกบาน')+M('moveto','🚚','Move to — ย้ายไปอีกบาน')+SEP
+      +M('delete','🗑️','Delete','Del')+M('rename','🏷️','Rename','F2')+M('newfolder','📁','โฟลเดอร์ใหม่')+SEP
+      +M('selectall','☑','เลือกทั้งหมด','Ctrl+A')+M('props','📝','คุณสมบัติ (Properties)','Alt+Enter');
+  }else if(kind==='viewm'){
+    html=M('viewmenu','👁️','มุมมองของบานที่กำลังใช้ (View…)')+M('panes','🪟','สลับ 2 บาน / บานเดียว (Panes)')+SEP
+      +M('detailspane','▤','Details pane')+M('previewpane','▤','Preview pane')+SEP
+      +M('refresh','⟳','Refresh','F5')+M('theme','🎨','ธีมสี…');
+  }else if(kind==='work'){
+    html=M('fav','⭐','Favorites — รายการโปรด')+M('sys','🖥️','System — ไดรฟ์/ตำแหน่งระบบ')+SEP
+      +M('find','🔭','Find — ค้นหาไฟล์')+M('compare','🧰','Compare — เทียบสองบาน')+M('stats','📊','Stats — สถิติโฟลเดอร์')+M('duplicates','🖼️','Duplicates — หาไฟล์ซ้ำ')+SEP
+      +M('miller','🌲','Miller — มุมมองคอลัมน์');
+  }else{
+    html=M('about','ⓘ','เกี่ยวกับ PeeXlorer')+M('shortcuts','⌨️','ทางลัดแป้นพิมพ์และวิธีใช้')+M('theme','🎨','ธีมสี…')+M('install','⬇️','ติดตั้งเป็นโปรแกรม (PWA)');
+  }
+  bm.innerHTML=html; placeMenu(bm,btn);
+  bm.querySelectorAll('[data-act]').forEach(el=>el.addEventListener('click',()=>{
+    const act=el.dataset.act; closeMenus();
+    if(act==='newfolder')doNewFolder();
+    else if(act==='newtab')newTab(activePane);
+    else if(act==='find')openFindDialog();
+    else if(act==='props')ribbonProps();
+    else if(act==='gotopath')showPathInput();
+    else if(act==='exit')exitApp();
+    else if(act==='cut')setClip('move');
+    else if(act==='copy')setClip('copy');
+    else if(act==='paste')doPaste();
+    else if(act==='copyto')openCopyMove('copy');
+    else if(act==='moveto')openCopyMove('move');
+    else if(act==='delete')doDelete();
+    else if(act==='rename')doRename();
+    else if(act==='selectall')selectAll(activePane);
+    else if(act==='viewmenu')openViewMenu(activePane,barBtn);
+    else if(act==='panes')togglePanes();
+    else if(act==='detailspane')setSidePaneToggle(activePane,'details');
+    else if(act==='previewpane')setSidePaneToggle(activePane,'preview');
+    else if(act==='refresh'){loadTab(activePane,activeTab(activePane)).then(()=>{render(activePane);syncTreeTo(activeTab(activePane).path);});demo('⟳ รีเฟรชโฟลเดอร์ปัจจุบันแล้ว');}
+    else if(act==='theme')openThemeMenu(barBtn);
+    else if(act==='fav')openFavMenu(barBtn,'fav');
+    else if(act==='sys')openFavMenu(barBtn,'sys');
+    else if(act==='compare')openCompare();
+    else if(act==='stats')openStats();
+    else if(act==='duplicates')openDuplicates();
+    else if(act==='miller')setMiller();
+    else if(act==='about')showAbout();
+    else if(act==='shortcuts')showShortcuts();
+    else if(act==='install')installPWA();
+  }));
+}
+function exitApp(){
+  try{window.close();}catch(e){}
+  setTimeout(()=>{demo('ℹ️ เบราว์เซอร์นี้ไม่อนุญาตให้เว็บปิดหน้าต่างเอง — ปิดหน้าต่างนี้ด้วยปุ่ม ✕ ด้านบนได้เลย (เซิร์ฟเวอร์จะปิดตามอัตโนมัติเมื่อทุกหน้าต่างปิด)');},700);
+}
+function showShortcuts(){
+  const rows=[
+    ['Ctrl+C / Ctrl+X / Ctrl+V','Copy / Cut / Paste (ข้ามโฟลเดอร์และข้ามบาน)'],
+    ['Ctrl+Shift+C','Copy as path — คัดลอกที่อยู่เต็มของรายการที่เลือก'],
+    ['Ctrl+A','เลือกทั้งหมดในบานที่กำลังใช้'],
+    ['Ctrl+คลิก / Shift+คลิก','เลือกหลายรายการ / เลือกช่วง'],
+    ['Ctrl+L','โฟกัสช่องที่อยู่ (เลือกทั้งที่อยู่)'],
+    ['F2 / Del','เปลี่ยนชื่อ / ลบ (ในถังรีไซเคิล = ลบถาวร)'],
+    ['Alt+Enter','Properties ของรายการที่เลือก'],
+    ['Alt+← / Alt+→','Back / Forward ของบานนั้น'],
+    ['Backspace / F5','ขึ้นโฟลเดอร์แม่ / Refresh'],
+    ['พิมพ์ตัวอักษรในบาน','ค้นหาไฟล์เร็ว (type-ahead)'],
+    ['ลากเส้นคั่นกลาง','ปรับสัดส่วนบานซ้าย-ขวา (ดับเบิลคลิกคืน 56/44)'],
+    ['เปิดซ้ำจาก shortcut','โฟกัสหน้าต่างเดิม ไม่เปิดหน้าต่างใหม่'],
+  ];
+  showModal(`<span>⌨️</span> ทางลัดแป้นพิมพ์และวิธีใช้ PeeXlorer`,
+    `<div class="kv" style="display:grid;grid-template-columns:190px 1fr;row-gap:7px;font-size:12.5px">`+
+    rows.map(([k,v])=>`<span style="color:#888">${esc(k)}</span><span>${esc(v)}</span>`).join('')+
+    `</div><div style="margin-top:10px;color:#888;font-size:11.5px">คลิกขวาที่ไฟล์/โฟลเดอร์มีครบ: Open, แท็บใหม่, หน้าต่างใหม่, Pin, Compress, Terminal, WinRAR, Restore (ในถังรีไซเคิล) และอื่น ๆ</div>`,
+    `<button class="mbtn primary" onclick="closeModal()">ตกลง</button>`);
+}
+
+/* ───────── Miller columns ───────── */
+function pathPrefixes(p){
+  const s=String(p||'');
+  const drive=(s.match(/^[A-Za-z]:[\\/]?/)||[])[0];
+  if(!drive)return [{label:s,path:s}];
+  const root=drive.endsWith('\\')?drive:drive+'\\';
+  const out=[{label:root,path:root}];
+  let cur=root;
+  for(const part of s.slice(root.length).split(/[\\/]/).filter(Boolean)){
+    cur=cur+(cur.endsWith('\\')?'':'\\')+part;
+    out.push({label:part,path:cur});
+  }
+  return out;
+}
+function joinP(a,b){return String(a).endsWith('\\')?String(a)+b:String(a)+'\\'+b;}
+function setMiller(){
+  panes[activePane].view='miller';
+  render(activePane); syncHeader(activePane);
+  demo(`🌲 Miller: คอลัมน์โฟลเดอร์จากราก (${activeTab(activePane).path}) — คลิกโฟลเดอร์เพื่อไล่ลง คลิกไฟล์เพื่อเลือก ดับเบิลคลิกโฟลเดอร์เพื่อเปิดแท็บใหม่`);
+}
+async function showMiller(side){
+  const box=document.getElementById('scroll'+side);
+  if(!box||panes[side].view!=='miller')return;
+  const tab=activeTab(side);
+  const prefs=pathPrefixes(tab.path);
+  let html='<div class="miller">';
+  for(const pref of prefs){
+    const isLast=pref.path.replace(/[\\/]+$/,'').toLowerCase()===String(tab.path).replace(/[\\/]+$/,'').toLowerCase();
+    let colItems=[];
+    if(REAL){
+      try{
+        const d=await apiGet('/api/list?path='+encodeURIComponent(pref.path));
+        colItems=d.items.map(it=>({name:it.name,ext:it.ext,dir:it.dir,size:it.size,mod:fmtDate(it.mtime),path:it.path}));
+      }catch(e){colItems=[];}
+    }else{
+      colItems=tab.items;
+    }
+    const shown=isLast?colItems:colItems.filter(it=>it.dir);
+    html+=`<div class="mcol ${isLast?'cur':''}">`+shown.map(it=>{
+      const full=it.path||joinP(pref.path,it.name);
+      const sel=String(full).replace(/[\\/]+$/,'').toLowerCase()===String(tab.path).replace(/[\\/]+$/,'').toLowerCase();
+      return `<div class="mitem ${sel?'sel':''}" tabindex="0" data-full="${esc(full)}" data-name="${esc(it.name)}" data-dir="${it.dir?1:0}"><span class="fic">${iconFor(it)}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(dispName(side,it))}</span>${it.dir?'<span class="marr">›</span>':''}</div>`;
+    }).join('')+(shown.length?'':'<div class="empty">— ว่าง —</div>')+'</div>';
+    if(panes[side].view!=='miller')return;
+  }
+  html+='</div>';
+  box.innerHTML=html;
+  box.querySelectorAll('.mitem').forEach(el=>{
+    const full=el.dataset.full;
+    const pickFile=()=>{
+      const it=activeTab(side).items.find(x=>x.name===el.dataset.name)||{name:el.dataset.name,ext:(el.dataset.name.split('.').pop()||'').toLowerCase(),dir:false,size:0,mod:'',path:full};
+      if(it)selectItem(side,it);
+    };
+    el.addEventListener('click',()=>{
+      activePane=side; markActivePane();
+      if(el.dataset.dir==='1')navigateTab(side,full,'current');
+      else pickFile();
+    });
+    el.addEventListener('dblclick',()=>{
+      if(el.dataset.dir==='1')navigateTab(side,full,'new');
+      else{pickFile();openItem(side,{name:el.dataset.name,ext:(el.dataset.name.split('.').pop()||'').toLowerCase(),dir:false,path:full});}
+    });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter')el.click();});
+  });
+}
+
+/* ───────── Find / Compare / Stats / Duplicates ───────── */
+function openFindDialog(){
+  const tab=activeTab(activePane);
+  showModal(`<span>🔭</span> Find — ค้นหาใน “${esc(tab.title)}”`,
+    `<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+       <input id="findQ" placeholder="ชื่อไฟล์/โฟลเดอร์ที่ต้องการค้น…" style="flex:1;min-width:180px;border:1px solid var(--bd);border-radius:4px;padding:7px 9px;font-family:inherit;background:var(--panel);color:var(--tx)">
+       <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="findRec" checked> รวมโฟลเดอร์ย่อย</label>
+       <button class="mbtn primary" id="findBtn">🔭 ค้นหา</button>
+     </div>
+     <div style="color:#888;font-size:11px;margin-top:5px">ค้นใน: ${esc(tab.path)} · ผลลัพธ์สูงสุด 200 รายการ</div>
+     <div id="findResults" style="margin-top:8px;max-height:46vh;overflow:auto"><div style="color:#888;padding:8px">พิมพ์คำค้นแล้วกด ค้นหา (หรือ Enter)</div></div>`,
+    `<button class="mbtn" onclick="closeModal()">ปิด</button>`);
+  const inp=document.getElementById('findQ'); inp.focus();
+  const run=async ()=>{
+    const q=inp.value.trim();
+    const box=document.getElementById('findResults');
+    if(!q){demo('🔭 กรุณาพิมพ์คำค้นก่อน');return;}
+    box.innerHTML='<div style="color:#888;padding:8px">กำลังค้นหา…</div>';
+    let rows=[];
+    if(REAL){
+      try{
+        const rec=document.getElementById('findRec').checked?'1':'0';
+        const d=await apiGet('/api/find?path='+encodeURIComponent(tab.path)+'&q='+encodeURIComponent(q)+'&recursive='+rec);
+        rows=d.items;
+        if(d.truncated)demo('🔭 ผลลัพธ์เกิน 200 รายการ แสดง 200 รายการแรก — พิมพ์คำค้นให้เจาะจงกว่านี้ได้');
+      }catch(e){box.innerHTML='<div style="color:#c0392b;padding:8px">⚠️ ค้นหาไม่สำเร็จ: '+esc(e.message)+'</div>';return;}
+    }else{
+      rows=tab.items.filter(it=>it.name.toLowerCase().includes(q.toLowerCase())).map(it=>({...it,path:tab.path+'\\'+it.name}));
+    }
+    if(!rows.length){box.innerHTML='<div style="color:#888;padding:8px">ไม่พบรายการที่ตรงกับ “'+esc(q)+'”</div>';return;}
+    box.innerHTML=rows.map((it,i)=>`<div class="findrow" data-i="${i}"><span class="fic">${iconFor(it)}</span><span style="min-width:0"><span>${esc(it.name)}</span><br><span class="fp">${esc(it.path||'')}</span></span><span style="margin-left:auto;color:var(--muted);font-size:11px">${it.dir?'โฟลเดอร์':fmt(it.size)}</span></div>`).join('');
+    box.querySelectorAll('.findrow').forEach(el=>el.addEventListener('click',()=>{
+      const it=rows[+el.dataset.i]; closeModal();
+      if(REAL)applyOpenPath(it.path,activePane);
+      else demo('🔭 พบ: '+it.path);
+    }));
+  };
+  document.getElementById('findBtn').addEventListener('click',run);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+}
+function openCompare(){
+  const L=activeTab('L'), R=activeTab('R');
+  if(L.path===R.path){demo('⚠️ สองบานอยู่โฟลเดอร์เดียวกัน จึงไม่มีอะไรให้เปรียบเทียบ');return;}
+  const mapL=new Map(L.items.map(i=>[i.name.toLowerCase(),i]));
+  const mapR=new Map(R.items.map(i=>[i.name.toLowerCase(),i]));
+  const onlyL=L.items.filter(i=>!mapR.has(i.name.toLowerCase()));
+  const onlyR=R.items.filter(i=>!mapL.has(i.name.toLowerCase()));
+  const both=L.items.filter(i=>mapR.has(i.name.toLowerCase()));
+  const list=a=>a.length?a.slice(0,80).map(i=>esc(i.name)).join('\n')+(a.length>80?'\n… และอีก '+(a.length-80)+' รายการ':''):'— ไม่มี —';
+  showModal(`<span>🧰</span> Compare — เทียบสองบาน`,
+    `<div>ซ้าย: <b>${esc(L.title)}</b> (${L.items.length} รายการ) · ขวา: <b>${esc(R.title)}</b> (${R.items.length} รายการ) · เหมือนกันทั้งสองฝั่ง: <b>${both.length}</b> รายการ</div>
+     <div style="margin-top:10px;font-weight:600">มีเฉพาะบาน${'ซ้าย'} (${onlyL.length})</div><div class="cmp-list">${list(onlyL)}</div>
+     <div style="font-weight:600">มีเฉพาะบาน${'ขวา'} (${onlyR.length})</div><div class="cmp-list">${list(onlyR)}</div>`,
+    `<button class="mbtn primary" onclick="closeModal()">ตกลง</button>`);
+}
+function openStats(){
+  const tab=activeTab(activePane), items=tab.items;
+  const folders=items.filter(i=>i.dir).length, files=items.length-folders;
+  const total=totalSize(items);
+  const byExt={};
+  items.forEach(i=>{const k=i.dir?'[โฟลเดอร์]':(i.ext||'(ไม่มีนามสกุล)').toLowerCase();byExt[k]=(byExt[k]||0)+1;});
+  const extRows=Object.entries(byExt).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>`<div class="findrow"><span>${esc(k)}</span><span style="margin-left:auto">${v} รายการ</span></div>`).join('');
+  const big=items.filter(i=>!i.dir&&i.size).slice().sort((a,b)=>b.size-a.size).slice(0,8)
+    .map(i=>`<div class="findrow"><span class="fic">${iconFor(i)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.name)}</span><span style="margin-left:auto">${fmt(i.size)}</span></div>`).join('');
+  showModal(`<span>📊</span> Stats — ${esc(tab.title)}`,
+    `<div class="kv" style="display:grid;grid-template-columns:150px 1fr;row-gap:6px;font-size:12.5px">
+       <span style="color:#888">โฟลเดอร์</span><span>${tab.path}</span>
+       <span style="color:#888">รายการทั้งหมด</span><span>${items.length} (โฟลเดอร์ ${folders} · ไฟล์ ${files})</span>
+       <span style="color:#888">ขนาดไฟล์รวม</span><span>${fmt(total)} ไบต์</span></div>
+     <div style="margin-top:11px;font-weight:600">แยกตามประเภท (10 อันดับแรก)</div>${extRows||'<div style="color:#888;padding:6px">— ไม่มีข้อมูล —</div>'}
+     <div style="margin-top:10px;font-weight:600">ไฟล์ใหญ่ที่สุด (8 อันดับแรก)</div>${big||'<div style="color:#888;padding:6px">— ไม่มีไฟล์ —</div>'}`,
+    `<button class="mbtn primary" onclick="closeModal()">ตกลง</button>`);
+}
+function openDuplicates(){
+  const side=activePane, items=activeTab(side).items;
+  const byName={}, bySize={};
+  items.forEach(i=>{
+    (byName[i.name.toLowerCase()]=byName[i.name.toLowerCase()]||[]).push(i);
+    if(!i.dir&&i.size>0){const k=i.size+':'+(i.ext||'');(bySize[k]=bySize[k]||[]).push(i);}
+  });
+  const nameGroups=Object.values(byName).filter(g=>g.length>1);
+  const sizeGroups=Object.values(bySize).filter(g=>g.length>1);
+  if(!nameGroups.length&&!sizeGroups.length){demo('🖼️ ไม่พบรายการซ้ำในโฟลเดอร์นี้ (ชื่อซ้ำ/ขนาดซ้ำ)');return;}
+  const fmtGroup=g=>esc(g[0].name)+' ×'+g.length+' ('+g.map(i=>fmt(i.size||0)).join(', ')+')';
+  showModal(`<span>🖼️</span> Duplicates — รายการซ้ำใน “${esc(activeTab(side).title)}”`,
+    `<div style="font-weight:600">ชื่อซ้ำ (${nameGroups.length} กลุ่ม)</div><div class="cmp-list">${nameGroups.length?nameGroups.map(fmtGroup).join('\n'):'— ไม่มี —'}</div>
+     <div style="font-weight:600">ขนาด+นามสกุลซ้ำ (${sizeGroups.length} กลุ่ม)</div><div class="cmp-list">${sizeGroups.length?sizeGroups.map(g=>esc(fmt(g[0].size))+' ไบต์ ('+g.map(i=>esc(i.name)).join(', ')+')').join('\n'):'— ไม่มี —'}</div>
+     <div style="color:#888;font-size:11.5px">ปุ่มด้านล่างจะเลือก "ตัวซ้ำส่วนเกิน" (เก็บตัวแรกของแต่ละกลุ่มไว้) ให้ในบาน เพื่อลบ/ย้ายต่อได้</div>`,
+    `<button class="mbtn" onclick="closeModal()">ปิด</button><button class="mbtn primary" id="dupSelectBtn">☑ เลือกตัวซ้ำส่วนเกิน</button>`);
+  document.getElementById('dupSelectBtn').addEventListener('click',()=>{
+    const p=panes[side]; const extra=new Set();
+    [...nameGroups,...sizeGroups].forEach(g=>g.slice(1).forEach(i=>extra.add(i.name)));
+    p.selNames=new Set(extra);
+    p.selected=activeTab(side).items.find(i=>extra.has(i.name))||null;
+    p.anchorName=p.selected?p.selected.name:null;
+    closeModal(); refreshSelUI(side);
+    demo(`🖼️ เลือกตัวซ้ำส่วนเกินไว้ ${extra.size} รายการแล้ว — ตรวจดูก่อนลบ/ย้าย`);
+  });
+}
+
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.4.3',created:'13/12/2569',updated:'14/12/2569'};
+const APP={name:'PeeXlorer',version:'1.5.0',created:'13/12/2569',updated:'14/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -1519,7 +1872,7 @@ function showAbout(){
 
 /* ───────── เมนู View (แบบในรูป) ───────── */
 const viewMenu=document.getElementById('viewMenu'), sortMenu=document.getElementById('sortMenu');
-function closeMenus(){viewMenu.classList.add('hidden');sortMenu.classList.add('hidden');if(typeof ctxMenu!=='undefined')ctxMenu.classList.add('hidden');if(typeof themeMenu!=='undefined')themeMenu.classList.add('hidden');}
+function closeMenus(){viewMenu.classList.add('hidden');sortMenu.classList.add('hidden');if(typeof ctxMenu!=='undefined')ctxMenu.classList.add('hidden');if(typeof themeMenu!=='undefined')themeMenu.classList.add('hidden');const bm=document.getElementById('barMenu');if(bm)bm.classList.add('hidden');}
 function placeMenu(menu,btn){
   menu.classList.remove('hidden');
   const r=btn.getBoundingClientRect();
@@ -1533,7 +1886,7 @@ function openViewMenu(side,btn){
   const dot=v=>`<span class="dot">${p.view===v?'•':''}</span>`;
   const sdot=v=>`<span class="dot">${p.sidePane===v?'•':''}</span>`;
   viewMenu.innerHTML=
-    ['xlarge','large','medium','small','list','details','tiles','content'].map(v=>
+    ['xlarge','large','medium','small','list','details','tiles','content','miller'].map(v=>
       `<div class="mi" data-view="${v}" role="menuitem">${dot(v)}<span class="mi-ic">${VIEW_ICONS[v]}</span>${VIEW_LABELS[v]}</div>`).join('')+
     `<div class="msep"></div>
      <div class="mi" data-sidepane="details" role="menuitem">${sdot('details')}<span class="mi-ic">▤</span>Details pane</div>
@@ -1552,13 +1905,7 @@ function openViewMenu(side,btn){
     document.getElementById('scroll'+side).focus();
   }));
   viewMenu.querySelectorAll('[data-sidepane]').forEach(el=>el.addEventListener('click',()=>{
-    // Details pane/Preview pane เปิดได้จากเมนูตามปกติ (แทนกัน) กดซ้ำตัวเดิม=ปิด · ค่าเริ่มต้นเปิดโปรแกรม=ไม่มีแผงข้าง
-    const v=el.dataset.sidepane;
-    p.sidePane = (p.sidePane===v) ? null : v;
-    closeMenus(); renderSidePane(side);
-    demo(p.sidePane
-      ?`▤ เปิด ${v==='details'?'Details pane':'Preview pane'} ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`
-      :`ปิดแผงข้างในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว (กลับเป็นค่าเริ่มต้น: ไม่มีแผงข้าง)`);
+    setSidePaneToggle(side,el.dataset.sidepane);
   }));
   const showItem=document.getElementById('showItem'), showSub=document.getElementById('showSub');
   showItem.addEventListener('mouseenter',()=>showSub.classList.remove('hidden'));
@@ -1588,12 +1935,13 @@ function openSortMenu(side,btn){
   }));
 }
 document.addEventListener('click',e=>{
-  if(!e.target.closest('.menu')&&!e.target.closest('.pbar button')&&!e.target.closest('#ribbonViews')&&!e.target.closest('#themeBtn')&&!e.target.closest('.rbtn'))closeMenus();
+  if(!e.target.closest('.menu')&&!e.target.closest('.pbar button')&&!e.target.closest('#ribbonViews')&&!e.target.closest('#themeBtn')&&!e.target.closest('.menubar span')&&!e.target.closest('.rbtn'))closeMenus();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();closeModal();}});
 /* บานที่กำลังใช้อยู่: แถบสีทึบเข้มกว่าอีกบาน (สลับตามบานที่โฟกัส/คลิก/สลับแท็บ) */
 function markActivePane(){
   document.querySelectorAll('.pane').forEach(el=>el.classList.toggle('active',el.id===('pane'+activePane)));
+  applyPaneMode();
 }
 ['L','R'].forEach(s=>document.getElementById('pane'+s).addEventListener('focusin',()=>{
   activePane=s;
@@ -1938,7 +2286,7 @@ async function initReal(){
         demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
       }
     }
-    if(APPMODE)document.title='PeeXlorer v1.4.3';
+    if(APPMODE)document.title='PeeXlorer v1.5.0';
     if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');

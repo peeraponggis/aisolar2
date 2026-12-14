@@ -93,7 +93,7 @@ foreach ($c in $candidates) {
   if (Test-Path $c.Exe) {
     $profile = Join-Path $base "PeeXlorer\$($c.Profile)"
     New-Item -ItemType Directory -Force $profile | Out-Null
-    Start-Process $c.Exe -ArgumentList "`"--app=$url`"", '--window-size=1320,840', "`"--user-data-dir=$profile`""
+    Start-Process $c.Exe -ArgumentList "`"--app=$url`"", '--start-maximized', "`"--user-data-dir=$profile`""
     Write-Host "Opened with PeeXlorer (app window): $Path"
     return
   }
