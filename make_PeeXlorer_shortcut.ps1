@@ -23,7 +23,7 @@ $sc = $shell.CreateShortcut($lnkPath)
 $sc.TargetPath       = $psExe
 $sc.Arguments        = '-WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $launch + '"'
 $sc.WorkingDirectory = $dir
-$sc.Description      = 'PeeXlorer v1.5.0 - file manager (single maximized app window, auto close)'
+$sc.Description      = 'PeeXlorer v1.5.1 - file manager (single maximized app window, auto close)'
 if (Test-Path $ico) { $sc.IconLocation = "$ico,0" }
 $sc.Save()
 

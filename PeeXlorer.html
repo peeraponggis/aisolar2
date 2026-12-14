@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.5.0 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.5.1 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -281,6 +281,12 @@ try{
   .findrow{display:flex;gap:7px;align-items:center;padding:4px 7px;border-radius:4px;cursor:pointer;color:var(--tx)}
   .findrow:hover{background:var(--hov)}
   .findrow .fp{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* ป้ายดำแจ้งข้อผิดพลาด (ค้างให้เห็นจนกว่าจะปิด/ลองใหม่สำเร็จ) */
+  #errBanner{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);width:min(820px,94vw);background:#141a22;color:#fff;border:1px solid #000;border-left:6px solid #e74c3c;border-radius:7px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:11px 13px;z-index:80;display:flex;gap:11px;align-items:flex-start}
+  #errBanner.hidden{display:none!important}
+  .ebtn{background:#24344a;color:#fff;border:1px solid #4a6076;border-radius:4px;padding:5px 11px;cursor:pointer;font-family:inherit;font-size:12px}
+  .ebtn:hover{background:#2f4a68}
+  #connPill{font-weight:600}
   /* โหมดหน้าต่างโปรแกรมเดี่ยว: ซ่อนหัวเรื่องจำลองในหน้า + ป้ายลอย ให้เหมือนโปรแกรมจริง */
   html.app-mode .titlebar{display:none}
   html.app-mode .badge{display:none}
@@ -293,7 +299,7 @@ try{
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.5.0 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.5.1 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -302,7 +308,7 @@ try{
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on" id="menuFile" onclick="openBarMenu('file',this)">File</span><span id="menuHome" onclick="openBarMenu('home',this)">Home</span><span id="menuView" onclick="openBarMenu('viewm',this)">View</span><span id="menuWork" onclick="openBarMenu('work',this)">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.5.0</span><span title="ช่วยเหลือ / ทางลัดแป้นพิมพ์" onclick="openBarMenu('help',this)">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.5.1</span><span title="ช่วยเหลือ / ทางลัดแป้นพิมพ์" onclick="openBarMenu('help',this)">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -400,8 +406,9 @@ try{
 <div class="status">
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
+  <div class="c" id="connPill" title="สถานะเซิร์ฟเวอร์ท้องถิ่น (PeeXlorer-server)">○ โหมดตัวอย่าง</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.5.0 · สร้าง 13/12/2569 · แก้ไข 14/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.5.1 · สร้าง 13/12/2569 · แก้ไข 15/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -413,7 +420,20 @@ try{
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.5.0 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.5.1 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div id="errBanner" class="hidden" role="alert">
+  <span style="font-size:17px;line-height:1.2">⚠️</span>
+  <div style="flex:1;min-width:0">
+    <div id="errMsg" style="font-weight:700;font-size:13px;word-break:break-word">เกิดข้อผิดพลาด</div>
+    <div id="errDetail" style="color:#9fb0c3;font-size:11.5px;word-break:break-all;margin-top:2px"></div>
+  </div>
+  <div style="display:flex;gap:6px;flex:none;flex-wrap:wrap">
+    <button class="ebtn" id="errRetry">⟳ ลองใหม่</button>
+    <button class="ebtn" id="errCopy">คัดลอกข้อความ</button>
+    <button class="ebtn" id="errLogBtn">บันทึกข้อผิดพลาด</button>
+    <button class="ebtn" id="errClose" title="ปิดป้ายนี้">✕</button>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -565,7 +585,7 @@ async function applyOpenPath(openPath,side){
   }catch(e){demo('⚠️ เปิดที่อยู่ไม่สำเร็จ: '+e.message);}
 }
 if(REAL){
-  const beat=()=>{fetch('/api/heartbeat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:peeSessionId}),keepalive:true}).catch(()=>{});};
+  const beat=()=>{fetch('/api/heartbeat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:peeSessionId}),keepalive:true}).then(()=>setConnStatus(true)).catch(()=>setConnStatus(false));};
   beat(); setInterval(beat,3000);
   window.addEventListener('pagehide',()=>{
     try{navigator.sendBeacon('/api/bye',new Blob([JSON.stringify({id:peeSessionId})],{type:'application/json'}));}catch(e){}
@@ -701,15 +721,23 @@ function fmtDate(ms){
   catch(e){return '—';}
 }
 async function apiGet(url){
-  const r=await fetch(url); const j=await r.json().catch(()=>({}));
+  let r;
+  try{r=await fetch(url);}catch(e){throw new Error(friendlyErr(e));}
+  const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||('เซิร์ฟเวอร์ตอบกลับ '+r.status));
   return j;
 }
 async function apiPost(url,body){
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let r;
+  try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error(friendlyErr(e));}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||('เซิร์ฟเวอร์ตอบกลับ '+r.status));
   return j;
+}
+function friendlyErr(e){
+  const m=String((e&&e.message)||e||'');
+  if(/failed to fetch|networkerror|load failed/i.test(m))return 'ติดต่อเซิร์ฟเวอร์ท้องถิ่นไม่ได้ — เซิร์ฟเวอร์อาจปิดอยู่ (เปิดโปรแกรมใหม่จากไอคอน Desktop PeeXlorer แล้วกดลองใหม่)';
+  return m||'ไม่ทราบสาเหตุ';
 }
 function shortTitle(p){
   const clean=String(p||'').replace(/[\\/]+$/,'')||String(p||'');
@@ -747,7 +775,15 @@ async function loadTab(side,tab){
     }
   }catch(e){
     tab.items=[]; tab.loaded=false;
-    demo('⚠️ เปิดโฟลเดอร์ไม่ได้: '+e.message);
+    setConnStatus(false);
+    const msg='เปิดโฟลเดอร์ไม่ได้: '+friendlyErr(e);
+    document.getElementById('stReady').textContent='⚠️ '+msg;
+    showErrorBanner(msg,'โฟลเดอร์: '+tab.path,async()=>{
+      await loadTab(side,tab);
+      if(!tab.loaded)throw e;
+      render(side); syncHeader(side);
+      if(REAL)syncTreeTo(tab.path);
+    });
   }
 }
 function pushHist(side,p){
@@ -879,7 +915,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.5.0 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.5.1 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -1854,7 +1890,7 @@ function openDuplicates(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.5.0',created:'13/12/2569',updated:'14/12/2569'};
+const APP={name:'PeeXlorer',version:'1.5.1',created:'13/12/2569',updated:'15/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -2078,8 +2114,92 @@ function navHist(d){
   document.getElementById('pathInput').value=hist[histIdx];
   gotoPath(hist[histIdx]);
 }
+/* ───────── ป้ายดำแจ้งข้อผิดพลาด (ค้างให้เห็น + บันทึก + ลองใหม่) ───────── */
+const errorLog=[];
+let lastRetryFn=null;
+let connDownNotified=false;
+function setConnStatus(up){
+  const pill=document.getElementById('connPill'); if(!pill)return;
+  if(!REAL){pill.textContent='○ โหมดตัวอย่าง (ไม่มีเซิร์ฟเวอร์)';pill.style.color='';return;}
+  if(up){
+    pill.textContent='● เซิร์ฟเวอร์เชื่อมต่ออยู่';
+    pill.style.color='#2e8b57';
+    connDownNotified=false;
+  }else{
+    pill.textContent='● เซิร์ฟเวอร์ขาดการเชื่อมต่อ';
+    pill.style.color='#d33';
+    if(!connDownNotified){
+      connDownNotified=true;
+      showErrorBanner('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ท้องถิ่น','เซิร์ฟเวอร์อาจปิดลงแล้ว (เช่นปิดหน้าต่างโปรแกรมหน้าต่างอื่นไป) — เปิดโปรแกรมใหม่จากไอคอน Desktop "PeeXlorer" แล้วกดลองใหม่',lastRetryFn);
+    }
+  }
+}
+function showErrorBanner(msg,detail,retryFn){
+  const text=String(msg||'เกิดข้อผิดพลาด').replace(/^⚠️\s*/,'');
+  errorLog.unshift({t:new Date(),msg:text,detail:String(detail||'')});
+  if(errorLog.length>30)errorLog.pop();
+  const b=document.getElementById('errBanner'); if(!b)return;
+  document.getElementById('errMsg').textContent=text;
+  document.getElementById('errDetail').textContent=detail||'';
+  const rb=document.getElementById('errRetry');
+  if(rb)rb.style.display=retryFn?'':'none';
+  lastRetryFn=retryFn||null;
+  b.classList.remove('hidden');
+}
+function hideErrorBanner(){
+  const b=document.getElementById('errBanner'); if(b)b.classList.add('hidden');
+  lastRetryFn=null;
+}
+async function retryLastError(){
+  if(!lastRetryFn)return;
+  const fn=lastRetryFn;
+  try{
+    await fn();
+    hideErrorBanner();
+    if(REAL)setConnStatus(true);
+    demo('✅ ลองใหม่สำเร็จแล้ว');
+  }catch(e){
+    showErrorBanner('ลองใหม่ยังไม่สำเร็จ: '+friendlyErr(e),friendlyErr(e),fn);
+  }
+}
+function showErrorLog(){
+  const lines=errorLog.length
+    ?errorLog.map(x=>'['+x.t.toLocaleString('th-TH')+'] '+x.msg+(x.detail?' — '+x.detail:'')).join('\n')
+    :'ยังไม่มีข้อผิดพลาดที่บันทึกในรอบนี้';
+  showModal(`<span>⚠️</span> บันทึกข้อผิดพลาด (<span>${errorLog.length}</span> รายการล่าสุด)`,
+    `<div class="cmp-list" style="max-height:46vh">${esc(lines)}</div>`,
+    `<button class="mbtn" id="copyLogBtn">📋 คัดลอกล็อกทั้งหมด</button><button class="mbtn primary" onclick="closeModal()">ปิด</button>`);
+  const cb=document.getElementById('copyLogBtn');
+  if(cb)cb.addEventListener('click',()=>{
+    if(navigator.clipboard)navigator.clipboard.writeText(lines).then(()=>demo('📋 คัดลอกบันทึกข้อผิดพลาดแล้ว'));
+  });
+}
+(function bindErrorBanner(){
+  const rb=document.getElementById('errRetry');
+  if(rb)rb.addEventListener('click',retryLastError);
+  const cb=document.getElementById('errCopy');
+  if(cb)cb.addEventListener('click',()=>{
+    const txt=(document.getElementById('errMsg')?.textContent||'')+'\n'+(document.getElementById('errDetail')?.textContent||'');
+    if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>demo('📋 คัดลอกข้อความผิดพลาดแล้ว'));
+  });
+  const lb=document.getElementById('errLogBtn');
+  if(lb)lb.addEventListener('click',showErrorLog);
+  const xb=document.getElementById('errClose');
+  if(xb)xb.addEventListener('click',hideErrorBanner);
+  window.addEventListener('error',e=>{
+    if(!e||!e.message)return;
+    showErrorBanner('เกิดข้อผิดพลาดในโปรแกรม: '+e.message, e.filename?('ที่ '+e.filename+':'+(e.lineno||'')):'');
+  });
+  window.addEventListener('unhandledrejection',e=>{
+    const r=e&&e.reason;
+    showErrorBanner('เกิดข้อผิดพลาด: '+friendlyErr(r), r&&r.stack?String(r.stack).split('\n').slice(0,3).join(' · '):'');
+  });
+  if(!REAL)setConnStatus(true);
+  else{const p=document.getElementById('connPill'); if(p)p.textContent='● เซิร์ฟเวอร์: กำลังเชื่อมต่อ…';}
+})();
 let toastT;
 function demo(msg){
+  if(typeof msg==='string'&&msg.startsWith('⚠️')&&/(ไม่สำเร็จ|ไม่ได้|ไม่พบ|ปฏิเสธ|ผิดพลาด|ขาดการเชื่อมต่อ)/.test(msg))showErrorBanner(msg);
   const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
   document.getElementById('stReady').textContent=msg;
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3600);
@@ -2286,7 +2406,7 @@ async function initReal(){
         demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
       }
     }
-    if(APPMODE)document.title='PeeXlorer v1.5.0';
+    if(APPMODE)document.title='PeeXlorer v1.5.1';
     if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
