@@ -1,5 +1,5 @@
 /* PeeXlorer service worker - caches the app shell only. API calls (/api/*) always go to the local server. */
-const CACHE = 'peexlorer-shell-v6';
+const CACHE = 'peexlorer-shell-v7';
 const SHELL = ['/', '/PeeXlorer.html', '/PeeXlorer.ico', '/PeeXlorer.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

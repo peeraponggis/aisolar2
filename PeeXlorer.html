@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.4.1 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.4.2 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -279,7 +279,7 @@ try{
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.4.1 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.4.2 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -288,7 +288,7 @@ try{
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on">File</span><span onclick="demo('เมนู Home — ตัวอย่างเท่านั้น')">Home</span><span onclick="demo('เมนู View — ตัวอย่างเท่านั้น')">View</span><span onclick="demo('เมนู Workbench — ตัวอย่างเท่านั้น')">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.4.1</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.4.2</span><span title="ช่วยเหลือ" onclick="demo('ช่วยเหลือ — ตัวอย่างเท่านั้น')">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -387,7 +387,7 @@ try{
   <div class="c" id="stReady">Ready</div>
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.4.1 · สร้าง 13/12/2569 · แก้ไข 13/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.4.2 · สร้าง 13/12/2569 · แก้ไข 14/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -398,7 +398,7 @@ try{
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.4.1 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.4.2 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -506,9 +506,9 @@ function makeTab(preset,title,path,items){
 }
 const panes={
   L:{tabs:[makeTab('videos'),makeTab('ascs','ASCS @ C:\\','C:\\Users\\Lenovo\\Videos\\ASCS',ascsTabData)],active:1,
-     view:'details',sidePane:'details',showExt:true,showPath:true,sort:{k:null,d:1},selected:null},
+     view:'details',sidePane:null,showExt:true,showPath:true,sort:{k:null,d:1},selected:null},
   R:{tabs:[makeTab('dtc'),makeTab('ascs')],active:1,
-     view:'details',sidePane:'details',showExt:true,showPath:true,sort:{k:null,d:1},selected:null},
+     view:'details',sidePane:null,showExt:true,showPath:true,sort:{k:null,d:1},selected:null},
 };
 let activePane='L';
 
@@ -665,9 +665,22 @@ function shortTitle(p){
 function makePathTab(p){
   return {id:++tabSeq,preset:'real',title:shortTitle(p),path:p,items:[],loaded:false};
 }
+const isRecycleRootPath = p=>/^[A-Za-z]:\\\$RECYCLE\.BIN\\?$/i.test(String(p||''));
+const inRecyclePath = p=>/\\\$RECYCLE\.BIN\\/i.test(String(p||''));
 async function loadTab(side,tab){
   if(!REAL||!tab)return;
   try{
+    if(isRecycleRootPath(tab.path)){
+      const data=await apiGet('/api/recycle-list?path='+encodeURIComponent(tab.path));
+      tab.items=data.items.map(it=>({name:it.name,ext:it.ext,dir:it.dir,size:it.size,mod:fmtDate(it.mtime),path:it.path,infoPath:it.infoPath,origPath:it.origPath,pairExists:it.pairExists,delTime:it.delTime,recycleVirtual:true}));
+      tab.loaded=true;
+      pruneSel(side);
+      if(side===activePane&&data.free!=null){
+        const gb=1e9, pct=data.total?Math.round(data.free/data.total*100):0;
+        document.getElementById('stFree').textContent=(data.free/gb).toFixed(1)+' GB free ('+pct+'%)';
+      }
+      return;
+    }
     const data=await apiGet('/api/list?path='+encodeURIComponent(tab.path));
     tab.items=data.items.map(it=>({name:it.name,ext:it.ext,dir:it.dir,size:it.size,mod:fmtDate(it.mtime),path:it.path}));
     tab.loaded=true;
@@ -805,7 +818,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.4.1 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.4.2 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -923,7 +936,7 @@ function clickSelect(side,item,e){
 }
 function renderSidePane(side){
   const p=panes[side], el=document.getElementById('side'+side);
-  if(!p.sidePane)p.sidePane='details'; // Details pane เป็นค่าเริ่มต้นเสมอ ไม่ต้องเลือกเปิด
+  if(!p.sidePane){el.classList.add('hidden');el.innerHTML='';return;} // ค่าเริ่มต้น: ไม่มีแผงข้าง (Details pane ไม่ได้เลือกไว้ตอนเปิดโปรแกรม)
   el.classList.remove('hidden');
   const r=p.selected;
   const many=selItems(side);
@@ -951,7 +964,7 @@ function renderSidePane(side){
         <span class="k">ประเภท</span><span class="v">${typeName(r)}</span>
         <span class="k">ขนาด</span><span class="v">${r.size?fmt(r.size)+' ไบต์':'—'}</span>
         <span class="k">แก้ไขล่าสุด</span><span class="v">${r.mod||'—'}</span>
-        <span class="k">ที่อยู่</span><span class="v">${activeTab(side).path}</span>
+        <span class="k">ที่อยู่</span><span class="v">${r.recycleVirtual?esc(r.origPath||'')+' (ในถังรีไซเคิล)':activeTab(side).path}</span>
         <span class="k">แท็บ</span><span class="v">${activeTab(side).title}</span>
         <span class="k">มุมมอง</span><span class="v">${VIEW_LABELS[p.view]}</span></div>`
         :'<div style="color:#888">คลิกเลือกไฟล์ในบานนี้<br>เพื่อดูรายละเอียด</div>'}`;
@@ -1179,6 +1192,7 @@ function openCtxMenu(side,item,x,y){
       <button data-act="delete" class="danger"><span class="ci">🗑</span>Delete</button>
     </div>
     <div class="mi" data-act="open"><span class="mi-ic">${openIcon}</span>Open${n>1?' ('+n+')':''}<span class="sc">Enter</span></div>
+    ${item.recycleVirtual?'<div class="mi" data-act="restore"><span class="mi-ic">↩️</span>Restore — กู้คืนกลับที่เดิม</div>':''}
     ${item.dir?'<div class="mi" data-act="newtab"><span class="mi-ic">🗗</span>Open in new tab</div>':''}
     <div class="mi" data-act="newwin"><span class="mi-ic">🗗</span>Open in new window</div>
     <div class="mi" data-act="pinquick"><span class="mi-ic">📌</span>${pinned?'Unpin from Quick access':'Pin to Quick access'}</div>
@@ -1209,6 +1223,7 @@ function openCtxMenu(side,item,x,y){
   });
   ctxBind({
     open:()=>{ if(n>1){selItems(side).forEach(it=>openItem(side,it));} else openItem(side,item); },
+    restore:()=>restoreRecycleItem(side,item),
     newtab:()=>{ if(REAL)navigateTab(side,item.path,'new'); else openItem(side,item); },
     newwin:()=>openNewWindowAction(side,item),
     pinquick:()=>pinQuickToggle(side,item),
@@ -1275,12 +1290,14 @@ function openEmptyCtx(side,x,y){
     <div class="mi" data-act="paste"><span class="dot"></span><span class="mi-ic">📋</span>Paste (Ctrl+V)${clipState.mode?' — '+clipState.items.length+' รายการ':''}</div>
     <div class="msep"></div>
     <div class="mi" data-act="refresh"><span class="dot"></span><span class="mi-ic">⟳</span>Refresh (F5)</div>
-    <div class="mi" data-act="selectall"><span class="dot"></span><span class="mi-ic">☑</span>เลือกทั้งหมด (Ctrl+A)</div>`,x,y);
+    <div class="mi" data-act="selectall"><span class="dot"></span><span class="mi-ic">☑</span>เลือกทั้งหมด (Ctrl+A)</div>
+    ${isRecycleRootPath(activeTab(side).path)?'<div class="msep"></div><div class="mi" data-act="emptybin"><span class="mi-ic">🗑️</span>ล้างถังรีไซเคิลทั้งหมด (Empty Recycle Bin)</div>':''}`,x,y);
   ctxBind({
     newfolder:()=>doNewFolder(),
     paste:()=>doPaste(),
     refresh:async()=>{await loadTab(side,activeTab(side));render(side);syncTreeTo(activeTab(side).path);demo('⟳ รีเฟรชโฟลเดอร์แล้ว');},
     selectall:()=>selectAll(side),
+    emptybin:()=>emptyRecycleBin(side),
   });
 }
 ctxMenu.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1329,6 +1346,28 @@ function doDelete(){
   const side=activePane, items=selItems(side), item=items[0];
   if(!item){demo('⚠️ ยังไม่มีรายการที่เลือก — คลิกเลือกไฟล์/โฟลเดอร์ก่อน แล้วค่อยกด Delete');return;}
   if(!REAL){demo(`ลบ (Delete): ${items.length} รายการ — โหมดตัวอย่างเท่านั้น ไม่ลบอะไรจริง`);return;}
+  // รายการในถังรีไซเคิล (มุมมองถัง หรือไฟล์ข้างใน $RECYCLE.BIN): ลบลงถังซ้ำไม่ได้ ต้องลบถาวรแบบ Explorer
+  const anyRecycle=items.some(it=>it.recycleVirtual||inRecyclePath(it.path));
+  if(anyRecycle){
+    showModal(`<span>🗑️</span> ลบถาวรจากถังรีไซเคิล?`,
+      `<div>รายการนี้อยู่ใน<b>ถังรีไซเคิล</b>อยู่แล้ว ลบอีกครั้งจึงเป็นการ<b>ลบถาวร</b> (กู้คืนไม่ได้ เหมือนกด Delete ใน Recycle Bin ของ Explorer)</div>
+       <div style="font-weight:700;margin:7px 0 2px">${esc(iconFor(item))} ${esc(item.name)}${items.length>1?' <span style="color:#2b7cd3">และอีก '+(items.length-1)+' รายการ</span>':''}</div>
+       <div style="color:#888;word-break:break-all">${esc(item.recycleVirtual?('ต้นทางเดิม: '+(item.origPath||'')):item.path||'')}</div>`,
+      `<button class="mbtn" onclick="closeModal()">ยกเลิก</button>
+       <button class="mbtn danger" id="delConfirm">🗑️ ลบถาวร ${items.length} รายการ</button>`);
+    document.getElementById('delConfirm').addEventListener('click',async ()=>{
+      try{
+        for(const it of items){
+          if(it.recycleVirtual||inRecyclePath(it.path))await apiPost('/api/delete',{path:it.path,permanent:true});
+          else await apiPost('/api/delete',{path:it.path});
+        }
+        closeModal(); panes[side].selected=null; if(panes[side].selNames)panes[side].selNames.clear();
+        await loadTab(side,activeTab(side)); render(side);
+        demo(`🗑️ ลบถาวร ${items.length} รายการจากถังรีไซเคิลแล้ว`);
+      }catch(e){demo('⚠️ ลบไม่สำเร็จ: '+e.message);}
+    });
+    return;
+  }
   showModal(`<span>🗑️</span> ลบลงถังรีไซเคิล?`,
     `<div>ต้องการลบ <b>${items.length} รายการ</b>นี้ลง<b>ถังรีไซเคิล</b> (กู้คืนได้จาก Recycle Bin)?</div>
      <div style="font-weight:700;margin:7px 0 2px">${esc(iconFor(item))} ${esc(item.name)}${items.length>1?' <span style="color:#2b7cd3">และอีก '+(items.length-1)+' รายการ</span>':''}</div>
@@ -1344,10 +1383,34 @@ function doDelete(){
     }catch(e){demo('⚠️ ลบไม่สำเร็จ: '+e.message);}
   });
 }
+async function restoreRecycleItem(side,item){
+  if(!REAL||!item.recycleVirtual)return;
+  try{
+    const r=await apiPost('/api/recycle-restore',{binPath:item.path,infoPath:item.infoPath,origPath:item.origPath});
+    await loadTab(side,activeTab(side)); render(side);
+    demo(`↩️ กู้คืน “${item.name}” กลับไปที่ ${r.path} แล้ว`);
+  }catch(e){demo('⚠️ กู้คืนไม่สำเร็จ: '+e.message);}
+}
+async function emptyRecycleBin(side){
+  const root=activeTab(side).path;
+  showModal(`<span>🗑️</span> ล้างถังรีไซเคิลทั้งหมด?`,
+    `<div>ลบ<b>ถาวร</b>ทุกไฟล์ในถังรีไซเคิลของไดรฟ์นี้ (${esc(root)}) หรือไม่? การกระทำนี้กู้คืนไม่ได้</div>`,
+    `<button class="mbtn" onclick="closeModal()">ยกเลิก</button>
+     <button class="mbtn danger" id="emptyConfirm">🗑️ ล้างถังรีไซเคิล</button>`);
+  document.getElementById('emptyConfirm').addEventListener('click',async ()=>{
+    try{
+      const r=await apiPost('/api/recycle-empty',{root});
+      closeModal();
+      await loadTab(side,activeTab(side)); render(side);
+      demo(`🗑️ ล้างถังรีไซเคิลแล้ว: ลบถาวร ${r.removed} ไฟล์/โฟลเดอร์`);
+    }catch(e){demo('⚠️ ล้างถังรีไซเคิลไม่สำเร็จ: '+e.message);}
+  });
+}
 function doRename(){
   const side=activePane, item=panes[side].selected;
   if(!item){demo('⚠️ ยังไม่มีรายการที่เลือก — คลิกเลือกไฟล์/โฟลเดอร์ก่อน แล้วค่อยกด Rename');return;}
   if(!REAL){demo(`เปลี่ยนชื่อ (Rename): "${item.name}" — โหมดตัวอย่างเท่านั้น`);return;}
+  if(item.recycleVirtual||inRecyclePath(item.path)){demo('⚠️ รายการในถังรีไซเคิลเปลี่ยนชื่อตรง ๆ ไม่ได้ — ใช้ Restore (กู้คืน) กลับที่เดิมก่อน แล้วค่อยเปลี่ยนชื่อ');return;}
   showModal(`<span>🏷️</span> เปลี่ยนชื่อ`,
     `<div style="color:#555">ชื่อเดิม: <b>${esc(item.name)}</b><br><span style="color:#888;word-break:break-all">${esc(item.path||'')}</span></div>
      <div style="margin-top:10px">ชื่อใหม่:</div>
@@ -1397,7 +1460,7 @@ function doNewFolder(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.4.1',created:'13/12/2569',updated:'13/12/2569'};
+const APP={name:'PeeXlorer',version:'1.4.2',created:'13/12/2569',updated:'14/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -1432,7 +1495,8 @@ function openViewMenu(side,btn){
     ['xlarge','large','medium','small','list','details','tiles','content'].map(v=>
       `<div class="mi" data-view="${v}" role="menuitem">${dot(v)}<span class="mi-ic">${VIEW_ICONS[v]}</span>${VIEW_LABELS[v]}</div>`).join('')+
     `<div class="msep"></div>
-     <div class="mi" data-sidepane="preview" role="menuitem">${sdot('preview')}<span class="mi-ic">▤</span>Preview pane<span class="sc">แทน Details pane</span></div>
+     <div class="mi" data-sidepane="details" role="menuitem">${sdot('details')}<span class="mi-ic">▤</span>Details pane</div>
+     <div class="mi" data-sidepane="preview" role="menuitem">${sdot('preview')}<span class="mi-ic">▤</span>Preview pane</div>
      <div class="msep"></div>
      <div class="mi has-sub" id="showItem" role="menuitem"><span class="dot"></span><span class="mi-ic"></span>Show<span class="arr">›</span>
        <div class="submenu hidden" id="showSub">
@@ -1447,12 +1511,13 @@ function openViewMenu(side,btn){
     document.getElementById('scroll'+side).focus();
   }));
   viewMenu.querySelectorAll('[data-sidepane]').forEach(el=>el.addEventListener('click',()=>{
-    // Details pane เป็นค่าเริ่มต้นติดหน้าต่างเสมอ ไม่ต้องเลือก — Preview pane สลับแทนชั่วคราว กดซ้ำกลับ Details
-    p.sidePane = p.sidePane==='preview' ? 'details' : 'preview';
+    // Details pane/Preview pane เปิดได้จากเมนูตามปกติ (แทนกัน) กดซ้ำตัวเดิม=ปิด · ค่าเริ่มต้นเปิดโปรแกรม=ไม่มีแผงข้าง
+    const v=el.dataset.sidepane;
+    p.sidePane = (p.sidePane===v) ? null : v;
     closeMenus(); renderSidePane(side);
-    demo(p.sidePane==='preview'
-      ?`👁 แสดง Preview pane แทน Details pane ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว (กด Preview pane อีกครั้งเพื่อกลับ Details)`
-      :`▤ กลับเป็น Details pane (ค่าเริ่มต้น) ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`);
+    demo(p.sidePane
+      ?`▤ เปิด ${v==='details'?'Details pane':'Preview pane'} ในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว`
+      :`ปิดแผงข้างในบาน${side==='L'?'ซ้าย':'ขวา'} แล้ว (กลับเป็นค่าเริ่มต้น: ไม่มีแผงข้าง)`);
   }));
   const showItem=document.getElementById('showItem'), showSub=document.getElementById('showSub');
   showItem.addEventListener('mouseenter',()=>showSub.classList.remove('hidden'));
@@ -1814,7 +1879,7 @@ async function initReal(){
         demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
       }
     }
-    if(APPMODE)document.title='PeeXlorer v1.4.1';
+    if(APPMODE)document.title='PeeXlorer v1.4.2';
     if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');

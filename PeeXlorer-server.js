@@ -27,11 +27,28 @@ const DENY_WRITE = [
 const SELF_FILES = [HTML, path.join(DIR, 'PeeXlorer-server.js'), path.join(DIR, 'PeeXlorer.bat')].map(p => p.toLowerCase());
 
 const norm = p => path.resolve(String(p || '')).toLowerCase();
+function recycleInfo(p) {
+  const n = norm(p);
+  const m = n.match(/^([a-z]:\\\$recycle\.bin)(?:\\(.*))?$/);
+  if (!m) return null;
+  const rest = m[2] || '';
+  const parts = rest ? rest.split('\\') : [];
+  return { root: m[1] + '\\', rest, parts, isRoot: parts.length === 0, isSid: parts.length === 1 };
+}
 function guardWrite(p) {
   const n = norm(p);
   for (const d of DENY_WRITE) if (n === d || n.startsWith(d + '\\')) throw new Error('ปฏิเสธ: เป็นโฟลเดอร์ระบบของ Windows (' + p + ')');
-  if (n.includes('\\$recycle.bin\\')) throw new Error('ปฏิเสธ: เป็นโฟลเดอร์ถังรีไซเคิล');
   if (SELF_FILES.includes(n)) throw new Error('ปฏิเสธ: เป็นไฟล์ตัวโปรแกรม PeeXlorer เอง');
+  const rc = recycleInfo(n);
+  if (rc) {
+    if (rc.isRoot) throw new Error('ปฏิเสธ: โฟลเดอร์ถังรีไซเคิลลบ/ย้ายตรง ๆ ไม่ได้ — เปิดถังรีไซเคิลแล้วจัดการรายการข้างในแทน (ลบถาวร/กู้คืน)');
+    if (rc.isSid) throw new Error('ปฏิเสธ: โฟลเดอร์ระบบย่อย (SID) ของถังรีไซเคิลแตะตรง ๆ ไม่ได้ — เปิดถังรีไซเคิลแล้วจัดการรายการข้างในแทน');
+    throw new Error('ปฏิเสธ: รายการนี้อยู่ในถังรีไซเคิลแล้ว — ใช้ Restore (กู้คืน) หรือลบถาวรแทน');
+  }
+}
+function guardPermanentInRecycle(p) {
+  const rc = recycleInfo(p);
+  if (!rc || rc.isRoot || rc.isSid) throw new Error('ลบถาวรได้เฉพาะรายการที่อยู่ข้างในถังรีไซเคิลเท่านั้น');
 }
 function sendJson(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -229,6 +246,62 @@ async function getThumb(file) {
   }
   return final;
 }
+/* อ่านถังรีไซเคิลแบบ Explorer: อ่านไฟล์ $I (ชื่อเดิม/วันที่ลบ/ขนาด) คู่กับ $R (ข้อมูลจริง) ทุก SID */
+async function listRecycle(rootPath) {
+  const root = path.resolve(rootPath);
+  if (path.basename(root).toLowerCase() !== '$recycle.bin') throw new Error('ไม่ใช่โฟลเดอร์ถังรีไซเคิล: ' + root);
+  const items = [];
+  let sidDirs = [];
+  try { sidDirs = (await fsp.readdir(root, { withFileTypes: true })).filter(e => e.isDirectory()); } catch {}
+  for (const sid of sidDirs) {
+    const sidPath = path.join(root, sid.name);
+    let names;
+    try { names = await fsp.readdir(sidPath); } catch { continue; }
+    for (const name of names) {
+      if (!name.startsWith('$I')) continue;
+      const infoPath = path.join(sidPath, name);
+      let buf;
+      try { buf = await fsp.readFile(infoPath); } catch { continue; }
+      if (buf.length < 28) continue;
+      let orig = '';
+      let size = null, delMs = null;
+      try {
+        const ver = Number(buf.readBigUInt64LE(0));
+        size = Number(buf.readBigUInt64LE(8));
+        const ft = buf.readBigUInt64LE(16);
+        delMs = ft > 0n ? Number(ft / 10000n - 11644473600n) : null;
+        if (ver >= 2) {
+          const plen = buf.readUInt32LE(24);
+          orig = buf.toString('utf16le', 28, 28 + plen * 2);
+        } else {
+          orig = buf.toString('utf16le', 24).split('\0')[0];
+        }
+      } catch { continue; }
+      orig = (orig || '').replace(/\0.*$/, '');
+      if (!orig) continue;
+      const rPath = path.join(sidPath, '$R' + name.slice(2));
+      let rst = null;
+      try { rst = await fsp.stat(rPath); } catch {}
+      const isDir = rst ? rst.isDirectory() : false;
+      items.push({
+        name: path.basename(orig),
+        ext: isDir ? '' : path.extname(orig).replace(/^\./, '').toLowerCase(),
+        dir: isDir,
+        size: rst && !rst.isDirectory() ? rst.size : (isDir ? null : size),
+        mtime: delMs, delTime: delMs,
+        path: rPath, infoPath, origPath: orig, pairExists: !!rst,
+      });
+    }
+  }
+  items.sort((a, b) => (b.delTime || 0) - (a.delTime || 0));
+  let free = null, total = null;
+  try {
+    const sf = await fsp.statfs(path.parse(root).root);
+    free = Number(sf.bavail) * Number(sf.bsize);
+    total = Number(sf.blocks) * Number(sf.bsize);
+  } catch {}
+  return { path: root, items, free, total };
+}
 async function listDir(dirPath) {
   const dir = path.resolve(dirPath);
   const st = await fsp.stat(dir).catch(() => null);
@@ -287,7 +360,7 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.3.1', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.4.2', home, quick, drives };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -328,6 +401,11 @@ const server = http.createServer(async (req, res) => {
       if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
       return sendJson(res, 200, await listDir(p));
     }
+    if (req.method === 'GET' && route === '/api/recycle-list') {
+      const p = u.searchParams.get('path') || '';
+      if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
+      return sendJson(res, 200, await listRecycle(p));
+    }
     if (req.method === 'GET' && route === '/api/subdirs') {
       const p = u.searchParams.get('path') || '';
       if (!p) return sendJson(res, 400, { error: 'ไม่ได้ระบุ path' });
@@ -360,10 +438,50 @@ const server = http.createServer(async (req, res) => {
       }
       if (route === '/api/delete') {
         const p = path.resolve(String(b.path || ''));
+        if (b.permanent) {
+          // ลบถาวร: ใช้เฉพาะรายการข้างในถังรีไซเคิล (ลบลงถังซ้ำไม่ได้) — ลบคู่อีกฝั่ง $I/$R ให้ด้วย
+          guardPermanentInRecycle(p);
+          await fsp.rm(p, { recursive: true, force: true });
+          const base = path.basename(p);
+          if (base.startsWith('$R') || base.startsWith('$I')) {
+            const pair = path.join(path.dirname(p), (base.startsWith('$R') ? '$I' : '$R') + base.slice(2));
+            await fsp.rm(pair, { force: true }).catch(() => {});
+          }
+          return sendJson(res, 200, { ok: true, permanent: true });
+        }
         guardWrite(p);
         if (!(await exists(p))) return sendJson(res, 404, { error: 'ไม่พบรายการ: ' + p });
         await recycle(p);
         return sendJson(res, 200, { ok: true });
+      }
+      if (route === '/api/recycle-restore') {
+        const binPath = path.resolve(String(b.binPath || ''));
+        const infoPath = path.resolve(String(b.infoPath || ''));
+        const origPath = path.resolve(String(b.origPath || ''));
+        guardPermanentInRecycle(binPath);
+        guardPermanentInRecycle(infoPath);
+        if (!(await exists(binPath))) return sendJson(res, 404, { error: 'กู้คืนไม่ได้: ไม่พบไฟล์ข้อมูลในถังรีไซเคิล ($R) — ข้อมูลรายการนี้หายไปแล้ว เหลือเฉพาะข้อมูลบันทึก ($I)' });
+        await fsp.mkdir(path.dirname(origPath), { recursive: true });
+        const dest = uniqueDest(path.dirname(origPath), path.basename(origPath));
+        await moveEntry(binPath, dest);
+        await fsp.rm(infoPath, { force: true }).catch(() => {});
+        return sendJson(res, 200, { ok: true, name: path.basename(dest), path: dest });
+      }
+      if (route === '/api/recycle-empty') {
+        const root = path.resolve(String(b.root || ''));
+        if (path.basename(root).toLowerCase() !== '$recycle.bin') return sendJson(res, 400, { error: 'ไม่ใช่โฟลเดอร์ถังรีไซเคิล: ' + root });
+        let removed = 0;
+        let sidDirs = [];
+        try { sidDirs = (await fsp.readdir(root, { withFileTypes: true })).filter(e => e.isDirectory()); } catch {}
+        for (const sid of sidDirs) {
+          const sidPath = path.join(root, sid.name);
+          let names;
+          try { names = await fsp.readdir(sidPath); } catch { continue; }
+          for (const n of names) {
+            try { await fsp.rm(path.join(sidPath, n), { recursive: true, force: true }); removed++; } catch {}
+          }
+        }
+        return sendJson(res, 200, { ok: true, removed });
       }
       if (route === '/api/rename') {
         const p = path.resolve(String(b.path || ''));
