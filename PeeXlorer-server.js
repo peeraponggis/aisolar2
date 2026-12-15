@@ -394,33 +394,38 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.5.2', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.5.3', home, quick, drives };
 }
 
 /* Single-window lifecycle: หน้าโปรแกรมส่ง heartbeat ทุก 3 วิ — ปิดหน้าต่างทุกบานแล้วเซิร์ฟเวอร์ปิดตาม
    เปิดโปรแกรมซ้ำจะสั่งโฟกัสหน้าต่างเดิม (และพาไป path ที่ขอ) แทนการเปิดหน้าต่างใหม่ */
 const sessions = new Map(); // id -> lastSeen ms
 let everClient = false;
+let lastActivity = Date.now(); // คำขอ API ล่าสุด — ใช้กันปิดตัวเองพลาดตอนหน้าต่างอยู่เบื้องหลัง (timer ถูกหน่วง)
 let focusRequest = { at: 0, path: '', side: 'L' };
 let exitTimer = null;
-function scheduleExitIfIdle() {
+function scheduleExitIfIdle(force) {
   if (!everClient || sessions.size > 0) return;
   if (exitTimer) return;
+  const idleMs = Date.now() - lastActivity;
+  // force = ปิดหน้าต่างชัดเจน (bye) ออกทันที · ปกติรอให้ไม่มีกิจกรรมนานจริง (120 วิ) ก่อนกันปิดพลาดจากหน้าต่างเบื้องหลัง
+  const wait = force ? 1200 : Math.max(1200, 120000 - idleMs);
   exitTimer = setTimeout(() => {
-    if (sessions.size === 0) {
+    exitTimer = null;
+    if (sessions.size === 0 && (force || Date.now() - lastActivity > 120000)) {
       console.log('All PeeXlorer windows closed - server shutting down.');
       process.exit(0);
     }
-    exitTimer = null;
-  }, 1200);
+  }, wait);
 }
 function pruneSessions(now) {
-  for (const [id, t] of sessions) if (now - t > 30000) sessions.delete(id); // เผื่อ timer ของหน้าต่างที่อยู่เบื้องหลังถูกหน่วง
-  if (everClient && sessions.size === 0) scheduleExitIfIdle();
+  for (const [id, t] of sessions) if (now - t > 120000) sessions.delete(id); // หน้าต่างเบื้องหลังถูกหน่วง timer ได้ถึง ~1 นาที
+  if (everClient && sessions.size === 0) scheduleExitIfIdle(false);
 }
 setInterval(() => pruneSessions(Date.now()), 3000).unref();
 
 const server = http.createServer(async (req, res) => {
+  lastActivity = Date.now();
   try {
     const u = new URL(req.url, 'http://' + HOST);
     const route = u.pathname;
@@ -499,7 +504,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (route === '/api/bye') {
         sessions.delete(String(b.id || ''));
-        scheduleExitIfIdle();
+        scheduleExitIfIdle(true);
         return sendJson(res, 200, { ok: true });
       }
       if (route === '/api/request-focus') {
@@ -681,7 +686,14 @@ function tryListen(p) {
     console.log(' Open PeeXlorer at: ' + url);
     console.log(' Close this window (or Ctrl+C) to stop.');
     console.log('='.repeat(58));
-    if (!process.env.PEE_NO_OPEN) openAppWindow(url);
+    if (!process.env.PEE_NO_OPEN) {
+      // รอสั้น ๆ ให้หน้าต่างเดิมที่อาจยังเปิดอยู่ (เซิร์ฟเวอร์เพิ่งรีสตาร์ท) reconnect กลับมาก่อน
+      // ถ้ามีหน้าต่าง reconnect ทันใน 4 วิ จะใช้หน้าต่างเดิมแทนการเปิดหน้าต่างใหม่ซ้ำ
+      setTimeout(() => {
+        if (sessions.size === 0) openAppWindow(url);
+        else console.log('Existing PeeXlorer window reconnected - reusing it (no new window).');
+      }, 4000);
+    }
   });
 }
 server.on('error', e => {

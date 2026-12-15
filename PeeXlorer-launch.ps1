@@ -90,4 +90,15 @@ if ($Path) {
   $env:PEE_OPEN_PATH = [System.IO.Path]::GetFullPath($Path)
 }
 Start-Process node -ArgumentList "`"$serverJs`"" -WorkingDirectory $dir -WindowStyle Hidden
+# ขอให้หน้าต่างเดิม (ถ้า reconnect กลับมา) โฟกัสตัวเองและพาไป path ที่ขอ — เซิร์ฟเวอร์จะไม่เปิดหน้าต่างใหม่ซ้ำถ้ามีหน้าต่าง reconnect ทัน
+if ($Path) {
+  for ($try_i = 0; $try_i -lt 10; $try_i++) {
+    Start-Sleep -Milliseconds 500
+    $p2 = Find-PeeXlorerServer
+    if ($p2) {
+      try { $null = Invoke-PeeJson $p2 '/api/request-focus' @{ path = $Path; side = $Side } } catch { }
+      break
+    }
+  }
+}
 exit 0
