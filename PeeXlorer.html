@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PeeXlorer v1.5.5 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
+<title>PeeXlorer v1.5.6 — โปรแกรมจัดการไฟล์ (13/12/2569)</title>
 <link rel="manifest" href="/PeeXlorer.webmanifest">
 <link rel="icon" href="/PeeXlorer.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -303,7 +303,7 @@ try{
 
 <div class="titlebar">
   <span class="ic">🗂️</span>
-  <span id="titleText">PeeXlorer v1.5.5 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
+  <span id="titleText">PeeXlorer v1.5.6 — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์</span>
   <span class="sp"></span>
   <button title="ย่อเล็กสุด" onclick="demo('ย่อเล็กสุด — ตัวอย่างเท่านั้น')">─</button>
   <button title="ขยายเต็มจอ" onclick="demo('ขยายเต็มจอ — ตัวอย่างเท่านั้น')">▢</button>
@@ -312,7 +312,7 @@ try{
 
 <nav class="menubar" aria-label="เมนูหลัก">
   <span class="on" id="menuFile" onclick="openBarMenu('file',this)">File</span><span id="menuHome" onclick="openBarMenu('home',this)">Home</span><span id="menuView" onclick="openBarMenu('viewm',this)">View</span><span id="menuWork" onclick="openBarMenu('work',this)">Workbench</span>
-  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.5.5</span><span title="ช่วยเหลือ / ทางลัดแป้นพิมพ์" onclick="openBarMenu('help',this)">?</span>
+  <span style="flex:1"></span><span id="installBtn" class="hidden" title="ติดตั้ง PeeXlorer เป็นโปรแกรมเดี่ยว (ไม่มีแถบเบราว์เซอร์)" onclick="installPWA()">⬇ ติดตั้งเป็นโปรแกรม</span><span id="themeBtn" title="เลือกธีมสีของโปรแกรม" onclick="openThemeMenu(this)">🎨 ธีมสี ▼</span><span title="เกี่ยวกับ PeeXlorer — เวอร์ชันและวันที่" onclick="showAbout()">ⓘ PeeXlorer v1.5.6</span><span title="ช่วยเหลือ / ทางลัดแป้นพิมพ์" onclick="openBarMenu('help',this)">?</span>
 </nav>
 
 <div class="ribbon" role="toolbar" aria-label="แถบเครื่องมือ">
@@ -412,7 +412,7 @@ try{
   <div class="c grow" id="stSel">ไม่มีรายการเลือก</div>
   <div class="c" id="connPill" title="สถานะเซิร์ฟเวอร์ท้องถิ่น (PeeXlorer-server)">○ โหมดตัวอย่าง</div>
   <div class="c" id="stCount">0 item(s)</div>
-  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.5.5 · สร้าง 13/12/2569 · แก้ไข 15/12/2569</div>
+  <div class="c" title="PeeXlorer — เวอร์ชันและวันที่สร้าง/แก้ไข">PeeXlorer v1.5.6 · สร้าง 13/12/2569 · แก้ไข 15/12/2569</div>
   <div class="c" id="stFree">—</div>
 </div>
 
@@ -424,7 +424,7 @@ try{
 <div class="modalwrap hidden" id="modalWrap" role="dialog" aria-modal="true">
   <div class="modal"><div class="mhead" id="modalHead"></div><div class="mbody" id="modalBody"></div><div class="mfoot" id="modalFoot"></div></div>
 </div>
-<div class="badge">✦ PeeXlorer v1.5.5 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
+<div class="badge">✦ PeeXlorer v1.5.6 — เลือกธีมสี 🎨 บนแถบเมนู · Copy/Move ข้ามบานได้ · ยังไม่เชื่อมไฟล์จริง</div>
 <div id="errBanner" class="hidden" role="alert">
   <span style="font-size:17px;line-height:1.2">⚠️</span>
   <div style="flex:1;min-width:0">
@@ -920,7 +920,7 @@ function syncHeader(side){
 function updateTitlebar(){
   const L=activeTab('L'),R=activeTab('R');
   document.getElementById('titleText').textContent=
-    `PeeXlorer v1.5.5 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
+    `PeeXlorer v1.5.6 — ${panes.L.showPath?L.path:L.title} # [${panes.R.showPath?R.path:R.title}] — ตัวอย่างหน้าตาโปรแกรมจัดการไฟล์`;
 }
 
 /* ───────── การแสดงรายการตามโหมด View ของบานนั้น ───────── */
@@ -1941,7 +1941,7 @@ function openDuplicates(){
 }
 
 /* ───────── About PeeXlorer ───────── */
-const APP={name:'PeeXlorer',version:'1.5.5',created:'13/12/2569',updated:'18/12/2569'};
+const APP={name:'PeeXlorer',version:'1.5.6',created:'13/12/2569',updated:'18/12/2569'};
 function showAbout(){
   showModal(`<span>🗂️</span> เกี่ยวกับ PeeXlorer`,
     `<div class="aboutlogo">🗂️</div>
@@ -2176,13 +2176,20 @@ function setConnStatus(up){
   if(up){
     pill.textContent='● เซิร์ฟเวอร์เชื่อมต่ออยู่';
     pill.style.color='#2e8b57';
+    if(connDownNotified){
+      /* เซิร์ฟเวอร์กลับมาแล้ว: ปิดป้ายแดงเอง + โหลดโฟลเดอร์ของทุกแท็บใหม่ */
+      hideErrorBanner();
+      ['L','R'].forEach(s=>{const t=activeTab(s); loadTab(s,t).then(()=>{render(s);syncHeader(s);});});
+      try{if(window._peeRoots)buildRealTree(window._peeRoots);syncTreeTo(activeTab(activePane).path);}catch(e){}
+      demo('✅ เซิร์ฟเวอร์กลับมาเชื่อมต่อแล้ว — โหลดข้อมูลใหม่ให้เรียบร้อย');
+    }
     connDownNotified=false;
   }else{
     pill.textContent='● เซิร์ฟเวอร์ขาดการเชื่อมต่อ';
     pill.style.color='#d33';
     if(!connDownNotified){
       connDownNotified=true;
-      showErrorBanner('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ท้องถิ่น','เซิร์ฟเวอร์อาจปิดลงแล้ว (เช่นปิดหน้าต่างโปรแกรมหน้าต่างอื่นไป) — เปิดโปรแกรมใหม่จากไอคอน Desktop "PeeXlorer" แล้วกดลองใหม่',lastRetryFn);
+      showErrorBanner('ขาดการเชื่อมต่อกับเซิร์ฟเวอร์ท้องถิ่น','ตัวเฝ้าหลังบ้านกำลังรันเซิร์ฟเวอร์ขึ้นใหม่ให้เอง — ป้ายนี้จะหายเองเมื่อเชื่อมต่อกลับ (ถ้านานเกิน 1 นาที ปิดโปรแกรมแล้วเปิดใหม่จากไอคอน Desktop "PeeXlorer")',()=>apiGet('/api/clients'));
     }
   }
 }
@@ -2469,7 +2476,7 @@ async function initReal(){
         demo(`📂 เปิดที่อยู่ไฟล์แล้ว: ${activeTab(pendingSide).path}\\${it.name} (เลือกไฟล์นั้นให้แล้ว)`);
       }
     }
-    if(APPMODE)document.title='PeeXlorer v1.5.5';
+    if(APPMODE)document.title='PeeXlorer v1.5.6';
     if(!pendingSelect)demo('● เชื่อมเซิร์ฟเวอร์ท้องถิ่นแล้ว — ตอนนี้ใช้ไฟล์จริงในเครื่องนี้ · บานซ้ายเริ่มที่ '+leftInit+' · บานขวาเริ่มที่ '+rightInit);
   }catch(e){
     render('L'); render('R'); syncHeader('L'); syncHeader('R');
