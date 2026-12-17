@@ -186,10 +186,12 @@ async function listSubdirs(dirPath) {
     const full = path.join(dir, name);
     let s = null;
     try { s = await fsp.stat(full); } catch { continue; }
-    if (!s.isDirectory()) continue;
-    out.push({ name, path: full, hasKids: await hasSubdir(full) });
+    const isDir = s.isDirectory();
+    let hasKids = false;
+    if (isDir) { try { const dh = await fsp.opendir(full); for await (const _e of dh) { hasKids = true; break; } } catch {} }
+    out.push({ name, path: full, dir: isDir, hasKids });
   }
-  out.sort((a, b) => a.name.localeCompare(b.name, 'th'));
+  out.sort((a, b) => (a.dir === b.dir ? a.name.localeCompare(b.name, 'th') : a.dir ? -1 : 1));
   return { path: dir, items: out };
 }
 function thumbPathFor(file, st) {
@@ -363,6 +365,26 @@ async function listDir(dirPath) {
   return { path: dir, items, free, total };
 }
 
+/* ตำแหน่งโฟลเดอร์หลักจริงของ Windows (รวมกรณี OneDrive ย้าย Desktop/Documents/Pictures) */
+let knownCache = null;
+function knownFolders() {
+  if (knownCache) return Promise.resolve(knownCache);
+  const script = "$s=New-Object -ComObject Shell.Application; foreach($n in 'Desktop','Documents','Pictures','Music','Videos','Downloads'){ try{ $p=$s.NameSpace('shell:'+$n).Self.Path; if($p){ [Console]::Out.WriteLine($n+'|'+$p) } }catch{} }";
+  return new Promise(resolve => {
+    const ch = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-OutputEncoding', 'UTF8', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + script], { windowsHide: true });
+    let out = '';
+    const t = setTimeout(() => { try { ch.kill(); } catch {} resolve({}); }, 6000);
+    ch.stdout.setEncoding('utf8'); ch.stdout.on('data', d => out += d);
+    ch.on('error', () => { clearTimeout(t); resolve({}); });
+    ch.on('close', () => {
+      clearTimeout(t);
+      const m = {};
+      out.split(/\r?\n/).forEach(l => { const i = l.indexOf('|'); if (i > 0) m[l.slice(0, i)] = l.slice(i + 1).trim(); });
+      if (Object.keys(m).length) knownCache = m;
+      resolve(m);
+    });
+  });
+}
 async function roots() {
   const home = os.homedir();
   // โฟลเดอร์หลักของ Windows Explorer ในเครื่องนี้ (เรียง+ไอคอนตามภาพที่ลุงพีส่ง)
@@ -371,8 +393,9 @@ async function roots() {
     ['Music', '🎵'], ['Videos', '🎬'], ['Downloads', '⬇️'],
   ];
   const quick = [];
+  const known = await knownFolders();
   for (const [name, icon] of quickDefs) {
-    const p = path.join(home, name);
+    const p = known[name] || path.join(home, name);
     if (await exists(p)) quick.push({ name, icon, path: p });
   }
   if (await exists(home)) quick.push({ name: 'Home (' + path.basename(home) + ')', icon: '🏠', path: home });
@@ -394,7 +417,7 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.5.4', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.5.5', home, quick, drives };
 }
 
 /* Single-window lifecycle: หน้าโปรแกรมส่ง heartbeat ทุก 3 วิ — ปิดหน้าต่างทุกบานแล้วเซิร์ฟเวอร์ปิดตาม
@@ -418,7 +441,9 @@ function scheduleExitIfIdle(force) {
     }
   }, wait);
 }
+const startedAt = Date.now();
 function pruneSessions(now) {
+  if (!everClient && now - startedAt > 90000 && !process.env.PEE_KEEP) { console.log('No window connected - exiting.'); process.exit(0); }
   for (const [id, t] of sessions) if (now - t > 120000) sessions.delete(id); // หน้าต่างเบื้องหลังถูกหน่วง timer ได้ถึง ~1 นาที
   if (everClient && sessions.size === 0) scheduleExitIfIdle(false);
 }

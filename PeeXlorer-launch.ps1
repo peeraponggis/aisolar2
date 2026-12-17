@@ -89,7 +89,8 @@ if ($Path) {
   if (-not [System.IO.Path]::IsPathRooted($Path)) { $Path = Join-Path (Get-Location) $Path }
   $env:PEE_OPEN_PATH = [System.IO.Path]::GetFullPath($Path)
 }
-Start-Process node -ArgumentList "`"$serverJs`"" -WorkingDirectory $dir -WindowStyle Hidden
+$supJs = Join-Path $dir 'PeeXlorer-supervisor.ps1'
+Start-Process powershell -ArgumentList "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$supJs`"" -WorkingDirectory $dir -WindowStyle Hidden
 # ขอให้หน้าต่างเดิม (ถ้า reconnect กลับมา) โฟกัสตัวเองและพาไป path ที่ขอ — เซิร์ฟเวอร์จะไม่เปิดหน้าต่างใหม่ซ้ำถ้ามีหน้าต่าง reconnect ทัน
 if ($Path) {
   for ($try_i = 0; $try_i -lt 10; $try_i++) {
