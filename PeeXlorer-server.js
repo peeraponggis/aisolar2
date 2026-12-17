@@ -394,7 +394,7 @@ async function roots() {
       drives.push({ name: root, icon: '💾', path: root, free, subs });
     }
   }
-  return { app: 'PeeXlorer', version: '1.5.3', home, quick, drives };
+  return { app: 'PeeXlorer', version: '1.5.4', home, quick, drives };
 }
 
 /* Single-window lifecycle: หน้าโปรแกรมส่ง heartbeat ทุก 3 วิ — ปิดหน้าต่างทุกบานแล้วเซิร์ฟเวอร์ปิดตาม
