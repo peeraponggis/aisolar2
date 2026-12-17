@@ -2022,6 +2022,7 @@ function openSortMenu(side,btn){
   }));
 }
 document.addEventListener('click',e=>{
+  if(!e.target.isConnected)return; /* ปุ่มเมนูถูกแทนที่ด้วยเมนูใหม่แล้ว (เช่น Show more options) อย่าปิดเมนูใหม่ */
   if(!e.target.closest('.menu')&&!e.target.closest('.pbar button')&&!e.target.closest('#ribbonViews')&&!e.target.closest('#themeBtn')&&!e.target.closest('.menubar span')&&!e.target.closest('.rbtn'))closeMenus();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();closeModal();}});
